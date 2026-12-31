@@ -24,6 +24,8 @@ public class LightRenderer{
     private TextureRegion circleRegion;
     /** For each entry of {@link #lights}, its brightness in the enhanced light pass. */
     private FloatSeq lightGlow = new FloatSeq();
+    /** Opacity multiplier for lights that are drawn by a function. */
+    private float passAlpha = 1f;
 
     /** How bright added lights are in the enhanced light pass, compared to how they appear in darkness. Lowered for lamps and units, as they would wash out a bright map. */
     public float glowScale = 1f;
@@ -66,7 +68,7 @@ public class LightRenderer{
         float xscl = Draw.xscl, yscl = Draw.yscl;
         add(() -> {
             Draw.color(res);
-            Draw.alpha(opacity);
+            Draw.alpha(opacity * passAlpha);
             Draw.scl(xscl, yscl);
             Draw.rect(region, x, y, rotation);
             Draw.scl();
@@ -77,15 +79,16 @@ public class LightRenderer{
         if(!enabled()) return;
 
         add(() -> {
-            Draw.color(tint, alpha);
+            Draw.color(tint, alpha * passAlpha);
 
             float rot = Mathf.angleExact(x2 - x, y2 - y);
             TextureRegion ledge = Core.atlas.find("circle-end"), lmid = Core.atlas.find("circle-mid");
 
             float color = Draw.getColorPacked();
-            float u = lmid.u;
+            //the middle is only one pixel wide, sampling its center keeps out whatever is next to it
+            float u = (lmid.u + lmid.u2) / 2f;
             float v = lmid.v2;
-            float u2 = lmid.u2;
+            float u2 = u;
             float v2 = lmid.v;
 
             Vec2 v1 = Tmp.v1.trnsExact(rot + 90f, stroke);
@@ -122,7 +125,8 @@ public class LightRenderer{
             vertices[22] = v;
             vertices[23] = 0;
 
-            Draw.vert(ledge.texture, vertices, 0, vertices.length);
+            //the two regions are not always on the same page of the atlas
+            Draw.vert(lmid.texture, vertices, 0, vertices.length);
 
             Vec2 v3 = Tmp.v2.trnsExact(rot, stroke);
 
@@ -245,10 +249,11 @@ public class LightRenderer{
         if(!Vars.enableLight) return;
         if(circleRegion == null) circleRegion = Core.atlas.find("circle-shadow");
 
+        passAlpha = scale;
         for(int i = 0; i < lights.size; i++){
-            //these set their own color, so they can't be dimmed
             if(lightGlow.items[i] > 0.5f) lights.items[i].run();
         }
+        passAlpha = 1f;
         for(int i = 0; i < circleIndex; i++){
             var cir = circles.items[i];
             if(cir.glow <= 0f) continue;
