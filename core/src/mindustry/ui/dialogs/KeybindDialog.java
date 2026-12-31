@@ -31,8 +31,10 @@ public class KeybindDialog extends Dialog{
         addCloseButton();
         setFillParent(true);
         title.setAlignment(Align.center);
+        title.setFontScale(BaseDialog.titleScale);
+        titleTable.marginTop(6f);
         titleTable.row();
-        titleTable.add(new Image()).growX().height(3f).pad(4f).get().setColor(Pal.accent);
+        titleTable.image(Styles.fadeLine, Pal.accent).growX().height(3f).pad(4f);
         bindsTable = new Table();
         ScrollPane pane = new ScrollPane(bindsTable);
         pane.setFadeScrollBars(false);
@@ -46,13 +48,14 @@ public class KeybindDialog extends Dialog{
                 searchText = res;
                 rebuildBinds();
             }).growX().get();
+            field.setMessageText("@players.search");
 
             shown(() -> {
                 field.setText(searchText = "");
                 rebuildBinds();
                 app.post(field::requestKeyboard);
             });
-        }).fillX().padBottom(4).top();
+        }).growX().maxWidth(900f).padBottom(4).top();
 
         cont.row();
         cont.add(pane).grow();

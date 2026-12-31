@@ -79,6 +79,7 @@ public class UI implements ApplicationListener, Loadable{
     public FullTextDialog fullText;
     public CampaignCompleteDialog campaignComplete;
     public CampaignRulesDialog campaignRules;
+    public TestMapDialog testMap;
 
     public Cursor drillCursor, unloadCursor, targetCursor, repairCursor;
 
@@ -129,11 +130,11 @@ public class UI implements ApplicationListener, Loadable{
         Tex.loadStyles();
         Fonts.loadContentIcons();
 
-        Dialog.setShowAction(() -> sequence(alpha(0f), fadeIn(0.1f)));
+        Dialog.setShowAction(() -> sequence(alpha(0f), fadeIn(0.14f, Interp.pow2Out)));
         Dialog.setHideAction(() -> sequence(fadeOut(0.1f)));
 
         Tooltips.getInstance().animations = false;
-        Tooltips.getInstance().textProvider = text -> new Tooltip(t -> t.background(Styles.black8).margin(4f).add(text));
+        Tooltips.getInstance().textProvider = text -> new Tooltip(t -> t.background(Styles.tooltip).margin(8f).add(text));
         if(mobile){
             Tooltips.getInstance().offsetY += Scl.scl(60f);
         }
@@ -226,6 +227,7 @@ public class UI implements ApplicationListener, Loadable{
         fullText = new FullTextDialog();
         campaignComplete = new CampaignCompleteDialog();
         campaignRules = new CampaignRulesDialog();
+        testMap = new TestMapDialog();
 
         Group group = Core.scene.root;
 
@@ -322,7 +324,8 @@ public class UI implements ApplicationListener, Loadable{
             }});
         }else{
             new Dialog(titleText){{
-                cont.image().width(400f).pad(2).height(4f).color(Pal.accent);
+                title.setAlignment(Align.center);
+                cont.image(Styles.fadeLine).width(400f).pad(2).height(3f).color(Pal.accent);
                 cont.row();
                 cont.add(text).row();
                 TextFieldFilter filter = numbers ? TextFieldFilter.digitsOnly : (f, c) -> true;
@@ -386,7 +389,7 @@ public class UI implements ApplicationListener, Loadable{
     public void addDescTooltip(Element elem, String description){
         if(description == null) return;
 
-        elem.addListener(new Tooltip(t -> t.background(Styles.black8).margin(4f).add(description).color(Color.lightGray)){
+        elem.addListener(new Tooltip(t -> t.background(Styles.tooltip).margin(8f).add(description).color(Color.lightGray)){
             {
                 allowMobile = true;
             }
@@ -498,7 +501,7 @@ public class UI implements ApplicationListener, Loadable{
             cont.margin(15f);
             cont.add("@error.title");
             cont.row();
-            cont.image().width(300f).pad(2).height(4f).color(Color.scarlet);
+            cont.image(Styles.fadeLine).width(400f).pad(2).height(3f).color(Color.scarlet);
             cont.row();
             cont.add(text).pad(2f).growX().wrap().get().setAlignment(Align.center);
             cont.row();
@@ -522,7 +525,7 @@ public class UI implements ApplicationListener, Loadable{
             cont.margin(15);
             cont.add("@error.title").colspan(2);
             cont.row();
-            cont.image().width(300f).pad(2).colspan(2).height(4f).color(Color.scarlet);
+            cont.image(Styles.fadeLine).width(400f).pad(2).colspan(2).height(3f).color(Color.scarlet);
             cont.row();
             cont.add((text.startsWith("@") ? Core.bundle.get(text.substring(1)) : text) + (message == null ? "" : "\n[lightgray](" + message + ")")).colspan(2).wrap().growX().center().get().setAlignment(Align.center);
             cont.row();
@@ -543,8 +546,9 @@ public class UI implements ApplicationListener, Loadable{
 
     public void showText(String titleText, String text, int align){
         new Dialog(titleText){{
+            title.setAlignment(Align.center);
             cont.row();
-            cont.image().width(400f).pad(2).colspan(2).height(4f).color(Pal.accent);
+            cont.image(Styles.fadeLine).width(400f).pad(2).colspan(2).height(3f).color(Pal.accent);
             cont.row();
             cont.add(text).width(400f).wrap().get().setAlignment(align, align);
             cont.row();
@@ -555,6 +559,7 @@ public class UI implements ApplicationListener, Loadable{
 
     public void showInfoText(String titleText, String text){
         new Dialog(titleText){{
+            title.setAlignment(Align.center);
             cont.margin(15).add(text).width(400f).wrap().left().get().setAlignment(Align.left, Align.left);
             buttons.button("@ok", this::hide).size(110, 50).pad(4);
             closeOnBack();
@@ -563,6 +568,7 @@ public class UI implements ApplicationListener, Loadable{
 
     public void showSmall(String titleText, String text){
         new Dialog(titleText){{
+            title.setAlignment(Align.center);
             cont.margin(10).add(text);
             titleTable.row();
             titleTable.image().color(Pal.accent).height(3f).growX().pad(2f);

@@ -970,6 +970,75 @@ public class ApplicationTests{
         return out.toArray(DynamicTest.class);
     }
 
+    @Test
+    void testMapBlocks(){
+        TestMap.load();
+        assertNotNull(state.rules.defaultTeam.core());
+        Tile water = world.tile(115, 30), land = world.tile(110, 85);
+        assertTrue(water.floor().isDeep());
+
+        for(Block block : new Block[]{Blocks.duo, Blocks.foreshadow, Blocks.conveyor, Blocks.copperWall, Blocks.siliconSmelter, Blocks.coreShard, Blocks.coreBastion, Blocks.titan}){
+            assertTrue(Build.validPlace(block, state.rules.defaultTeam, water.x, water.y, 0), block + " can't be placed on deep water");
+        }
+
+        for(Block block : content.blocks()){
+            if(!block.canBeBuilt() || block.isFloor() || block.isStatic() || block.buildVisibility == mindustry.world.meta.BuildVisibility.editorOnly || block.buildVisibility == mindustry.world.meta.BuildVisibility.legacyLaunchPadOnly) continue;
+            assertTrue(block.isPlaceable() && block.environmentBuildable(), block + " is not available");
+
+            land.setNet(block, state.rules.defaultTeam, 0);
+            updateBlocks(20);
+            land.setNet(Blocks.air);
+        }
+    }
+
+    @Test
+    void testMapUnits(){
+        TestMap.load();
+        for(UnitType type : content.units()){
+            if(type.isHidden() || type.internal) continue;
+            assertTrue(TestMap.summonUnits(type, state.rules.waveTeam, 3, 215 * tilesize, 80 * tilesize), type + " has no place");
+            assertTrue(Groups.unit.count(u -> u.type == type && u.team == state.rules.waveTeam) >= 3, type + " was not summoned");
+            for(int i = 0; i < 30; i++) logic.update();
+            assertTrue(Groups.unit.contains(u -> u.type == type), type + " did not survive");
+            TestMap.clearEnemies();
+        }
+        assertEquals(0, Groups.unit.count(u -> u.team == state.rules.waveTeam));
+    }
+
+    @Test
+    void testMapWaves(){
+        TestMap.load();
+        for(TestMap.WaveKind kind : TestMap.WaveKind.values()){
+            for(int wave : new int[]{1, 30, 100}){
+                TestMap.summonWave(kind, wave);
+                assertTrue(Groups.unit.contains(u -> u.team == state.rules.waveTeam), kind + " wave " + wave + " is empty");
+                Groups.unit.each(u -> u.team == state.rules.waveTeam && u.type.naval, u -> assertTrue(u.floorOn().isLiquid, u + " is on land"));
+                for(int i = 0; i < 10; i++) logic.update();
+                TestMap.clearEnemies();
+            }
+        }
+    }
+
+    @Test
+    void testMapCore(){
+        TestMap.init();
+        TestMap.load();
+        state.rules.defaultTeam.core().kill();
+        logic.update();
+        assertNull(state.rules.defaultTeam.core());
+        for(int i = 0; i < 120; i++) logic.update();
+        assertNotNull(state.rules.defaultTeam.core());
+        assertFalse(state.gameOver);
+
+        SaveIO.save(saveDirectory.child("testmap.msav"));
+        logic.reset();
+        assertFalse(state.rules.testMap);
+        SaveIO.load(saveDirectory.child("testmap.msav"));
+        assertTrue(state.rules.testMap && state.rules.hasEnv(state.rules.env));
+        assertNotNull(state.rules.defaultTeam.core());
+        assertEquals(2, spawner.countSpawns());
+    }
+
     void initBuilding(){
         createMap();
 

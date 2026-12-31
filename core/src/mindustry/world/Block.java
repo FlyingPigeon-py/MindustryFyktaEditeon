@@ -1051,6 +1051,7 @@ public class Block extends UnlockableContent implements Senseable{
 
     /** @return whether this block supports a specific environment. */
     public boolean supportsEnv(int env){
+        if(state.rules.testMap) return true;
         return (envEnabled & env) != 0 && (envDisabled & env) == 0 && (envRequired == 0 || (envRequired & env) == envRequired);
     }
 

@@ -171,7 +171,7 @@ public class Menus{
             cont.add(titleTable).width(400f);
 
             cont.row();
-            cont.image().width(400f).pad(2).colspan(2).height(4f).color(Pal.accent).bottom();
+            cont.image(Styles.fadeLine).width(400f).pad(2).colspan(2).height(3f).color(Pal.accent).bottom();
             cont.row();
             cont.pane(table -> {
                 table.add(message).width(400f).wrap().get().setAlignment(Align.center);

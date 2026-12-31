@@ -8,10 +8,13 @@ import mindustry.core.GameState.*;
 import mindustry.game.EventType.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
+import mindustry.ui.*;
 
 import static mindustry.Vars.*;
 
 public class BaseDialog extends Dialog{
+    protected static final float titleScale = 1.2f;
+
     protected boolean wasPaused;
     /** If true, this dialog will pause the game while open. */
     protected boolean shouldPause;
@@ -21,8 +24,10 @@ public class BaseDialog extends Dialog{
         super(title, style);
         setFillParent(true);
         this.title.setAlignment(Align.center);
+        this.title.setFontScale(titleScale);
+        titleTable.marginTop(6f);
         titleTable.row();
-        titleImage = titleTable.image(Tex.whiteui, Pal.accent).growX().height(3f).pad(4f).get();
+        titleImage = titleTable.image(Styles.fadeLine, Pal.accent).growX().height(3f).pad(4f).get();
 
         hidden(() -> {
             if(shouldPause && state.isGame() && !net.active() && !wasPaused){

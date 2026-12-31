@@ -132,7 +132,7 @@ public abstract class MapListDialog extends BaseDialog{
         searchField.setMessageText("@editor.search");
         search.button(Icon.filter, Styles.emptyi, this::showMapFilters).tooltip("@editor.filters");
 
-        cont.add(search).growX();
+        cont.add(search).growX().maxWidth(900f).padBottom(8f);
         cont.row();
         cont.add(pane).padLeft(28f).uniformX().grow().padBottom(64f);
     }

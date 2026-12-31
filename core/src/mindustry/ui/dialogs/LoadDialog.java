@@ -77,7 +77,7 @@ public class LoadDialog extends BaseDialog{
         pane.setFadeScrollBars(false);
         pane.setScrollingDisabled(true, false);
 
-        cont.add(search).growX();
+        cont.add(search).growX().maxWidth(900f).padBottom(8f);
         cont.row();
         cont.add(pane).growY();
     }

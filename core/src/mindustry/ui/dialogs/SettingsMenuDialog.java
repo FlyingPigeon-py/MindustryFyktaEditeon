@@ -42,6 +42,12 @@ public class SettingsMenuDialog extends BaseDialog{
 
     private Table prefs;
     private Table menu;
+    /** Contains the menu and the settings. */
+    private Table body;
+    private ScrollPane prefsPane;
+    private TextField searchField;
+    /** Index of the selected category; only used when the menu is always visible. */
+    private int selected;
     private BaseDialog dataDialog;
     private BaseDialog planetDataDialog;
     private Planet planet = Planets.serpulo;
@@ -55,8 +61,8 @@ public class SettingsMenuDialog extends BaseDialog{
         shouldPause = true;
 
         shown(() -> {
-            back();
-            rebuildMenu();
+            clearSearch();
+            rebuildBody();
         });
 
         int[] lastRebuildSize = {Core.graphics.getWidth(), Core.graphics.getHeight()};
@@ -66,6 +72,7 @@ public class SettingsMenuDialog extends BaseDialog{
                 sound.rebuild();
                 game.rebuild();
                 dev.rebuild();
+                rebuildBody();
                 updateScrollFocus();
                 lastRebuildSize[0] = Core.graphics.getWidth();
                 lastRebuildSize[1] = Core.graphics.getHeight();
@@ -293,12 +300,24 @@ public class SettingsMenuDialog extends BaseDialog{
             }).marginLeft(4);
         });
 
-        row();
-        pane(prefs).grow().top();
+        prefsPane = new ScrollPane(prefs);
+        prefsPane.setScrollingDisabled(true, false);
+
+        searchField = new TextField("");
+        searchField.setMessageText("@players.search");
+        searchField.changed(this::showSearch);
+
+        body = new Table();
+
+        //remove the empty space left by the old content
+        clearChildren();
+        add(titleTable).growX().row();
+        add(body).grow();
         row();
         add(buttons).fillX();
 
         addSettings();
+        rebuildBody();
     }
 
     String getLogs(){
@@ -335,35 +354,135 @@ public class SettingsMenuDialog extends BaseDialog{
         return categories;
     }
 
+    /** @return whether there is enough space to display the menu next to the settings. */
+    static boolean wide(){
+        return Core.graphics.getWidth() / Scl.scl(1f) >= 1000f;
+    }
+
+    /** @return width of a single setting. */
+    static float rowWidth(){
+        return wide() ?
+            Math.min(Core.graphics.getWidth() / Scl.scl(1f) - 420f, 680f) :
+            Math.min(Core.graphics.getWidth() / 1.2f / Scl.scl(1f), 560f);
+    }
+
+    void rebuildBody(){
+        rebuildMenu();
+
+        body.clearChildren();
+        body.top();
+
+        Table right = new Table();
+        right.top();
+        right.table(search -> {
+            search.image(Icon.zoom).padRight(8f);
+            search.add(searchField).growX();
+        }).width(rowWidth()).padTop(8f).padBottom(8f).align(wide() ? Align.left : Align.center).row();
+        right.add(prefsPane).grow();
+
+        if(wide()){
+            body.add(new ScrollPane(menu, Styles.smallPane)).width(320f).top().padTop(10f).padRight(20f);
+            body.add(right).width(rowWidth() + 40f).growY();
+            prefs.left().margin(4f, 0f, 14f, 0f);
+            right.left();
+            showSelected();
+        }else{
+            prefs.center().top().margin(14f);
+            body.add(right).grow();
+            back();
+        }
+    }
+
     void rebuildMenu(){
         menu.clearChildren();
 
-        TextButtonStyle style = Styles.flatt;
-
-        float marg = 8f, isize = iconMed;
-
-        menu.defaults().size(300f, 60f);
-        menu.button("@settings.game", Icon.settings, style, isize, () -> visible(0)).marginLeft(marg).row();
-        menu.button("@settings.graphics", Icon.image, style, isize, () -> visible(1)).marginLeft(marg).row();
-        menu.button("@settings.sound", Icon.volumeUp, style, isize, () -> visible(2)).marginLeft(marg).row();
-        menu.button("@settings.language", Icon.chat, style, isize, ui.language::show).marginLeft(marg).row();
-        if(!mobile || Core.settings.getBool("keyboard")){
-            menu.button("@settings.controls", Icon.move, style, isize, ui.controls::show).marginLeft(marg).row();
-        }
-
-        menu.button("@settings.data", Icon.save, style, isize, () -> dataDialog.show()).marginLeft(marg).row();
-        menu.button("@settings.dev", Icon.fileCode, style, isize, () -> visible(3)).marginLeft(marg).row();
+        menu.defaults().size(300f, 56f).padBottom(2f);
+        menuButton("@settings.game", Icon.settings, 0);
+        menuButton("@settings.graphics", Icon.image, 1);
+        menuButton("@settings.sound", Icon.volumeUp, 2);
+        menuButton("@settings.dev", Icon.fileCode, 3);
 
         int i = 4;
         for(var cat : categories){
-            int index = i;
-            if(cat.icon == null){
-                menu.button(cat.name, style, () -> visible(index)).marginLeft(marg).row();
-            }else{
-                menu.button(cat.name, cat.icon, style, isize, () -> visible(index)).with(b -> ((Image)b.getChildren().get(1)).setScaling(Scaling.fit)).marginLeft(marg).row();
-            }
-            i++;
+            menuButton(cat.name, cat.icon, i++);
         }
+
+        //these open a separate dialog
+        menu.image(Tex.whiteui, Color.valueOf("363b45")).size(280f, 2f).pad(6f).row();
+        menuButton("@settings.language", Icon.chat, ui.language::show);
+        if(!mobile || Core.settings.getBool("keyboard")){
+            menuButton("@settings.controls", Icon.move, ui.controls::show);
+        }
+        menuButton("@settings.data", Icon.save, () -> dataDialog.show());
+    }
+
+    private void menuButton(String name, @Nullable Drawable icon, int index){
+        menuButton(name, icon, () -> {
+            clearSearch();
+            visible(index);
+        }).update(b -> b.setChecked(wide() && selected == index && !searching()));
+    }
+
+    private Cell<TextButton> menuButton(String name, @Nullable Drawable icon, Runnable action){
+        Cell<TextButton> cell = icon == null ? menu.button(name, Styles.menut, action) : menu.button(name, icon, Styles.menut, iconMed, action);
+        TextButton button = cell.get();
+        button.marginLeft(14f);
+        button.getLabel().setAlignment(Align.left);
+        button.getLabelCell().padLeft(icon == null ? 0f : 14f);
+        for(Element e : button.getChildren()){
+            if(e instanceof Image image) image.setScaling(Scaling.fit);
+        }
+        menu.row();
+        return cell;
+    }
+
+    private boolean searching(){
+        return !searchField.getText().trim().isEmpty();
+    }
+
+    private void clearSearch(){
+        searchField.setText("");
+    }
+
+    /** Displays settings from all categories that match the search text. */
+    private void showSearch(){
+        if(!searching()){
+            if(wide()){
+                showSelected();
+            }else{
+                back();
+            }
+            return;
+        }
+
+        String text = searchField.getText().trim().toLowerCase();
+        SettingsTable result = new SettingsTable();
+        result.canReset = false;
+        for(SettingsTable table : tables()){
+            for(var setting : table.list){
+                if(setting.name != null && setting.title != null && Strings.stripColors(setting.title).toLowerCase().contains(text)){
+                    result.list.add(setting);
+                }
+            }
+        }
+        result.rebuild();
+        if(result.list.isEmpty()) result.add("@none.found").width(rowWidth()).labelAlign(Align.center).padTop(20f);
+
+        prefs.clearChildren();
+        prefs.add(result);
+        prefsPane.setScrollYForce(0f);
+    }
+
+    private Seq<SettingsTable> tables(){
+        Seq<SettingsTable> tables = Seq.with(game, graphics, sound, dev);
+        for(var custom : categories){
+            tables.add(custom.table);
+        }
+        return tables;
+    }
+
+    private void showSelected(){
+        visible(selected < tables().size ? selected : 0);
     }
 
     void addSettings(){
@@ -424,67 +543,17 @@ public class SettingsMenuDialog extends BaseDialog{
             });
         }
 
-        graphics.sliderPref("uiEdgePadding", 0, 0, 100, s -> s + "px", s -> {
-            if(ui != null){
-                ui.updateMargins();
-                Core.scene.resize(Core.graphics.getWidth(), Core.graphics.getHeight());
-            }
-        });
-
-        int[] lastUiScale = {settings.getInt("uiscale", 100)};
-
-        graphics.sliderPref("uiscale", 100, 25, 300, 5, s -> {
-            //if the user changed their UI scale, but then put it back, don't consider it 'changed'
-            Core.settings.put("uiscalechanged", s != lastUiScale[0]);
-            return s + "%";
-        });
-
-        graphics.sliderPref("screenshake", 4, 0, 8, i -> (i / 4f) + "x");
-
-        graphics.sliderPref("bloomintensity", 6, 0, 16, i -> (int)(i / 4f * 100f) + "%");
-        graphics.sliderPref("bloomblur", 2, 1, 16, i -> i + "x");
-
-        graphics.sliderPref("enhancedscale", 100, 50, 100, 5, i -> i + "%");
-        graphics.sliderPref("enhancedparticles", 100, 0, 200, 10, i -> i + "%");
-        graphics.sliderPref("enhancedrelief", 100, 0, 200, 10, i -> i + "%");
-
+        graphics.sectionPref("screen");
         graphics.sliderPref("fpscap", 240, 10, 245, 5, s -> {
             if(ios){
                 Core.graphics.setPreferredFPS(s > 240 ? 0 : s);
             }
             return (s > 240 ? Core.bundle.get("setting.fpscap.none") : Core.bundle.format("setting.fpscap.text", s));
         });
-
         if(ios){
             int value = Core.settings.getInt("fpscap", 240);
             Core.graphics.setPreferredFPS(value > 240 ? 0 : value);
         }
-
-        graphics.sliderPref("chatopacity", 100, 0, 100, 5, s -> s + "%");
-        graphics.sliderPref("lasersopacity", 100, 0, 100, 5, s -> {
-            if(ui.settings != null){
-                Core.settings.put("preferredlaseropacity", s);
-            }
-            return s + "%";
-        });
-
-        graphics.sliderPref("unitlaseropacity", 100, 0, 100, 5, s -> s + "%");
-        graphics.sliderPref("bridgeopacity", 100, 0, 100, 5, s -> s + "%");
-
-        graphics.sliderPref("maxmagnificationmultiplierpercent", 100, 100, 200, 25, s -> {
-            if(ui.settings != null){
-                Core.settings.put("maxzoomingamemultiplier", (float)s / 100.0f);
-            }
-            return s + "%";
-        });
-
-        graphics.sliderPref("minmagnificationmultiplierpercent", 100, 100, 300, 25, s -> {
-            if(ui.settings != null){
-                Core.settings.put("minzoomingamemultiplier", (float)s / 100.0f);
-            }
-            return s + "%";
-        });
-
         if(!mobile){
             graphics.checkPref("vsync", true, b -> Core.graphics.setVSync(b));
             graphics.checkPref("fullscreen", false, b -> Core.graphics.setFullscreen(b));
@@ -507,67 +576,107 @@ public class SettingsMenuDialog extends BaseDialog{
                 platform.beginForceLandscape();
             }
         }
-
-        graphics.checkPref("hdtextures", !mobile, b -> ui.showInfoFade("@setting.hdtextures.restart"));
-        graphics.checkPref("enhancedgraphics", !mobile);
-        graphics.checkPref("enhancedlighting", true);
-        graphics.checkPref("enhanceddistortion", true);
-        graphics.checkPref("enhancedgrading", true);
-        graphics.checkPref("enhancedclouds", true);
-        graphics.checkPref("effects", true);
-        graphics.checkPref("atmosphere", true);
-        graphics.checkPref("drawlight", true);
-        graphics.checkPref("destroyedblocks", true);
-        graphics.checkPref("blockstatus", false);
-        graphics.checkPref("playerchat", true);
-        if(!mobile){
-            graphics.checkPref("coreitems", true);
-        }
-        graphics.checkPref("minimap", !mobile);
-        graphics.checkPref("smoothcamera", true);
-        if(!mobile){
-            graphics.checkPref("detach-camera", false);
-        }
-        graphics.checkPref("position", false);
-        if(!mobile){
-            graphics.checkPref("mouseposition", false);
-        }
-        graphics.checkPref("fps", false);
-        graphics.checkPref("playerindicators", true);
-        graphics.checkPref("showpings", true);
-        graphics.checkPref("showotherbuildplans", true);
-        graphics.checkPref("indicators", true);
-        graphics.checkPref("showweather", true);
-        graphics.checkPref("animatedwater", true);
-
-        graphics.checkPref("bloom", true, val -> renderer.toggleBloom(val));
-
-        graphics.checkPref("pixelate", false, val -> {
-            if(val){
-                Events.fire(Trigger.enablePixelation);
+        int[] lastUiScale = {settings.getInt("uiscale", 100)};
+        graphics.sliderPref("uiscale", 100, 25, 300, 5, s -> {
+            //if the user changed their UI scale, but then put it back, don't consider it 'changed'
+            Core.settings.put("uiscalechanged", s != lastUiScale[0]);
+            return s + "%";
+        });
+        graphics.sliderPref("uiEdgePadding", 0, 0, 100, s -> s + "px", s -> {
+            if(ui != null){
+                ui.updateMargins();
+                Core.scene.resize(Core.graphics.getWidth(), Core.graphics.getHeight());
             }
         });
+        if(OS.isMac){
+            graphics.checkPref("macnotch", false);
+        }
 
+        graphics.sectionPref("quality");
+        graphics.checkPref("hdtextures", !mobile, b -> ui.showInfoFade("@setting.hdtextures.restart"));
         //iOS (and possibly Android) devices do not support linear filtering well, so disable it
         graphics.checkPref("linear", !mobile, b -> {
             for(Texture tex : Core.atlas.getTextures()){
                 HdTextures.filter(tex, b);
             }
         });
-
         if(Core.settings.getBool("linear")){
             for(Texture tex : Core.atlas.getTextures()){
                 HdTextures.filter(tex, true);
             }
         }
+        graphics.checkPref("pixelate", false, val -> {
+            if(val){
+                Events.fire(Trigger.enablePixelation);
+            }
+        });
+        graphics.checkPref("enhancedgraphics", !mobile);
+        graphics.sliderPref("enhancedscale", 100, 50, 100, 5, i -> i + "%");
+        graphics.checkPref("enhancedlighting", true);
+        graphics.checkPref("enhanceddistortion", true);
+        graphics.checkPref("enhancedgrading", true);
+        graphics.checkPref("enhancedclouds", true);
+        graphics.sliderPref("enhancedrelief", 100, 0, 200, 10, i -> i + "%");
+        graphics.sliderPref("enhancedparticles", 100, 0, 200, 10, i -> i + "%");
 
+        graphics.sectionPref("effects");
+        graphics.checkPref("effects", true);
+        graphics.checkPref("bloom", true, val -> renderer.toggleBloom(val));
+        graphics.sliderPref("bloomintensity", 6, 0, 16, i -> (int)(i / 4f * 100f) + "%");
+        graphics.sliderPref("bloomblur", 2, 1, 16, i -> i + "x");
+        graphics.checkPref("drawlight", true);
+        graphics.checkPref("atmosphere", true);
+        graphics.checkPref("showweather", true);
+        graphics.checkPref("animatedwater", true);
+        graphics.checkPref("destroyedblocks", true);
         graphics.checkPref("skipcoreanimation", false);
+
+        graphics.sectionPref("camera");
+        graphics.checkPref("smoothcamera", true);
+        if(!mobile){
+            graphics.checkPref("detach-camera", false);
+        }
+        graphics.sliderPref("screenshake", 4, 0, 8, i -> (i / 4f) + "x");
+        graphics.sliderPref("maxmagnificationmultiplierpercent", 100, 100, 200, 25, s -> {
+            if(ui.settings != null){
+                Core.settings.put("maxzoomingamemultiplier", (float)s / 100.0f);
+            }
+            return s + "%";
+        });
+        graphics.sliderPref("minmagnificationmultiplierpercent", 100, 100, 300, 25, s -> {
+            if(ui.settings != null){
+                Core.settings.put("minzoomingamemultiplier", (float)s / 100.0f);
+            }
+            return s + "%";
+        });
+
+        graphics.sectionPref("interface");
+        if(!mobile){
+            graphics.checkPref("coreitems", true);
+        }
+        graphics.checkPref("minimap", !mobile);
+        graphics.checkPref("position", false);
+        if(!mobile){
+            graphics.checkPref("mouseposition", false);
+        }
+        graphics.checkPref("fps", false);
+        graphics.checkPref("playerindicators", true);
+        graphics.checkPref("indicators", true);
+        graphics.checkPref("showpings", true);
+        graphics.checkPref("showotherbuildplans", true);
+        graphics.checkPref("blockstatus", false);
+        graphics.checkPref("playerchat", true);
+        graphics.sliderPref("chatopacity", 100, 0, 100, 5, s -> s + "%");
+        graphics.sliderPref("lasersopacity", 100, 0, 100, 5, s -> {
+            if(ui.settings != null){
+                Core.settings.put("preferredlaseropacity", s);
+            }
+            return s + "%";
+        });
+        graphics.sliderPref("unitlaseropacity", 100, 0, 100, 5, s -> s + "%");
+        graphics.sliderPref("bridgeopacity", 100, 0, 100, 5, s -> s + "%");
         graphics.checkPref("hidedisplays", false);
         graphics.checkPref("logiclocalization", true);
-
-        if(OS.isMac){
-            graphics.checkPref("macnotch", false);
-        }
 
         if(!mobile){
             Core.settings.put("swapdiagonal", false);
@@ -664,34 +773,34 @@ public class SettingsMenuDialog extends BaseDialog{
     }
 
     private void visible(int index){
+        selected = index;
         prefs.clearChildren();
+        prefs.add(tables().get(index));
+        prefsPane.setScrollYForce(0f);
+    }
 
-        Seq<Table> tables = new Seq<>();
-        tables.addAll(game, graphics, sound, dev);
-        for(var custom : categories){
-            tables.add(custom.table);
+    /** Returns to the menu if it is hidden, or closes the dialog. */
+    private void goBack(){
+        if(searching()){
+            clearSearch();
+            showSearch();
+        }else if(!wide() && !prefs.getChildren().isEmpty() && prefs.getChildren().first() != menu){
+            back();
+        }else{
+            hide();
         }
-
-        prefs.add(tables.get(index));
     }
 
     @Override
     public void addCloseButton(){
         buttons.button("@back", Icon.left, () -> {
-            if(prefs.getChildren().first() != menu){
-                back();
-            }else{
-                hide();
-            }
+            clearSearch();
+            goBack();
         }).size(210f, 64f);
 
         keyDown(key -> {
             if(key == KeyCode.escape || key == KeyCode.back){
-                if(prefs.getChildren().first() != menu){
-                    back();
-                }else{
-                    hide();
-                }
+                goBack();
             }
         });
     }
@@ -718,6 +827,8 @@ public class SettingsMenuDialog extends BaseDialog{
 
     public static class SettingsTable extends Table{
         protected Seq<Setting> list = new Seq<>();
+        /** If false, the button for resetting all settings is not added. */
+        protected boolean canReset = true;
 
         public SettingsTable(){
             left();
@@ -729,6 +840,12 @@ public class SettingsMenuDialog extends BaseDialog{
 
         public void pref(Setting setting){
             list.add(setting);
+            rebuild();
+        }
+
+        /** Adds a title for the settings that are added after it. */
+        public void sectionPref(String name){
+            list.add(new SectionSetting(name));
             rebuild();
         }
 
@@ -795,13 +912,15 @@ public class SettingsMenuDialog extends BaseDialog{
                 setting.add(this);
             }
 
-            button(bundle.get("settings.reset", "Reset to Defaults"), () -> {
+            if(!canReset) return;
+
+            button(bundle.get("settings.reset", "Reset to Defaults"), Icon.refresh, () -> {
                 for(Setting setting : list){
                     if(setting.name == null || setting.title == null) continue;
                     settings.remove(setting.name);
                 }
                 rebuild();
-            }).margin(14).width(240f).pad(6);
+            }).margin(14).width(300f).pad(6).padTop(16f);
         }
 
         public abstract static class Setting{
@@ -820,6 +939,25 @@ public class SettingsMenuDialog extends BaseDialog{
 
             public void addDesc(Element elem){
                 ui.addDescTooltip(elem, description);
+            }
+        }
+
+        public static class SectionSetting extends Setting{
+
+            public SectionSetting(String name){
+                super(name);
+                title = bundle.get("settings.section." + name, name);
+                //there is no value to save or reset
+                this.name = null;
+            }
+
+            @Override
+            public void add(SettingsTable table){
+                table.table(t -> {
+                    t.left();
+                    t.add(title).color(Pal.accent).left();
+                    t.image().color(Color.valueOf("363b45")).height(2f).growX().padLeft(12f);
+                }).growX().padTop(table.getChildren().isEmpty() ? 4f : 20f).padBottom(4f).row();
             }
         }
 
@@ -842,7 +980,7 @@ public class SettingsMenuDialog extends BaseDialog{
                     }
                 });
 
-                addDesc(table.add(box).minWidth(Math.min(500f, Core.graphics.getWidth() / 1.2f / Scl.scl(1f))).fillX().height(45f).left().padTop(7f).get());
+                addDesc(table.add(box).minWidth(rowWidth()).fillX().height(46f).left().padTop(5f).get());
                 table.row();
             }
         }
@@ -872,7 +1010,7 @@ public class SettingsMenuDialog extends BaseDialog{
                 Table content = new Table();
                 content.add(title, Styles.outlineLabel).left().growX().wrap();
                 content.add(value).padLeft(10f).right();
-                content.margin(3f, 33f, 3f, 33f);
+                content.margin(7f, 14f, 7f, 14f);
                 content.touchable = Touchable.disabled;
 
                 slider.changed(() -> {
@@ -883,7 +1021,17 @@ public class SettingsMenuDialog extends BaseDialog{
 
                 slider.change();
 
-                addDesc(table.stack(slider, content).width(Math.min(Core.graphics.getWidth() / 1.2f / Scl.scl(1f), 500f)).left().padTop(4f).get());
+                //the value can be changed from somewhere else
+                int[] last = {settings.getInt(name)};
+                slider.update(() -> {
+                    int current = settings.getInt(name);
+                    if(current != last[0]){
+                        last[0] = current;
+                        if((int)slider.getValue() != current) slider.setValue(current);
+                    }
+                });
+
+                addDesc(table.stack(slider, content).minWidth(rowWidth()).fillX().left().padTop(5f).get());
                 table.row();
             }
         }

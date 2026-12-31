@@ -24,7 +24,7 @@ public class Elems{
         box.margin(10f);
 
         box.add(new Image()).update(i -> i.setDrawable(box.isOver() ? (box.isChecked() ? Tex.checkOnOver : Tex.checkOver) : box.isChecked() ? Tex.checkOn : Tex.checkOff))
-        .size(32f).padRight(8f).padLeft(-4f);
+        .size(46f, 32f).padRight(10f).padLeft(0f);
 
         box.add(text);
         box.setChecked(currentChecked);

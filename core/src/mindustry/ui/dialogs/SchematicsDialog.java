@@ -82,7 +82,7 @@ public class SchematicsDialog extends BaseDialog{
             s.left();
             s.image(Icon.zoom);
             s.add(searchField).growX();
-        }).fillX().padBottom(4);
+        }).growX().maxWidth(900f).padBottom(4);
 
         cont.row();
 
@@ -112,7 +112,7 @@ public class SchematicsDialog extends BaseDialog{
             }).fillX().height(tagh).scrollY(false);
 
             in.button(Icon.pencilSmall, this::showAllTags).size(tagh).pad(2).tooltip("@schematic.edittags");
-        }).height(tagh).fillX();
+        }).height(tagh).growX().maxWidth(900f);
 
         cont.row();
 

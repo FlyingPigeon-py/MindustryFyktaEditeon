@@ -15,7 +15,10 @@ import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
 import mindustry.core.*;
+import mindustry.core.GameState.*;
+import mindustry.game.*;
 import mindustry.game.EventType.*;
+import mindustry.game.Saves.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.ui.*;
@@ -24,6 +27,8 @@ import static mindustry.Vars.*;
 import static mindustry.gen.Tex.*;
 
 public class MenuFragment{
+    private static final float logoWidth = 470f, logoTop = 46f, menuWidth = 290f, menuHeight = 58f;
+
     private Table container, submenu;
     private Button currentMenu;
     private MenuRenderer renderer;
@@ -40,7 +45,10 @@ public class MenuFragment{
 
         parent = group;
 
-        parent.fill((x, y, w, h) -> renderer.render());
+        parent.fill((x, y, w, h) -> {
+            renderer.render();
+            if(!mobile) drawScrim();
+        });
 
         parent.fill(c -> {
             c.pane(Styles.noBarPane, cont -> {
@@ -51,6 +59,11 @@ public class MenuFragment{
                     c.left();
                     buildDesktop();
                     Events.on(ResizeEvent.class, event -> buildDesktop());
+                    //the last save may have changed
+                    Events.on(ClientLoadEvent.class, event -> Core.app.post(this::buildDesktop));
+                    Events.on(StateChangeEvent.class, event -> {
+                        if(event.to == State.menu) Core.app.post(this::buildDesktop);
+                    });
                 }else{
                     buildMobile();
                     Events.on(ResizeEvent.class, event -> buildMobile());
@@ -58,6 +71,7 @@ public class MenuFragment{
             }).with(pane -> {
                 pane.setOverscroll(false, false);
             }).grow();
+            c.visible(this::showMenu);
         });
 
         parent.fill(c -> c.bottom().right().button(Icon.discord, new ImageButtonStyle(){{
@@ -111,11 +125,27 @@ public class MenuFragment{
 
         String versionText = ((Version.build == -1) ? "[#fc8140aa]" : "[#ffffffba]") + Version.combined();
         parent.fill((x, y, w, h) -> {
+            if(!showMenu()) return;
+
             TextureRegion logo = Core.atlas.find("logo");
             float width = Core.graphics.getWidth(), height = Core.graphics.getHeight() - Core.scene.marginTop;
             float logoscl = Scl.scl(1) * logo.scale;
             float logow = Math.min(logo.width * logoscl, Core.graphics.getWidth() - Scl.scl(20));
             float logoh = logow * (float)logo.height / logo.width;
+
+            if(!mobile){
+                //the logo is part of the menu column
+                logow = Math.min(Scl.scl(logoWidth), width - Scl.scl(20));
+                logoh = logow * (float)logo.height / logo.width;
+                float lx = Core.scene.marginLeft + menuPad() + Scl.scl(6f), ly = height - Scl.scl(logoTop) - logoh / 2f - (Core.settings.getBool("macnotch") ? Scl.scl(macNotchHeight) : 0f);
+
+                Draw.color();
+                Draw.rect(logo, (int)(lx + logow / 2f), (int)ly, logow, logoh);
+
+                Fonts.outline.setColor(Color.white);
+                Fonts.outline.draw(versionText, lx + Scl.scl(4f), ly - logoh / 2f - Scl.scl(8f), Align.left);
+                return;
+            }
 
             float fx = (int)(width / 2f);
             float fy = (int)(height - 6 - logoh) + logoh / 2 - (Core.graphics.isPortrait() ? Scl.scl(30f) : 0f);
@@ -129,6 +159,14 @@ public class MenuFragment{
             Fonts.outline.setColor(Color.white);
             Fonts.outline.draw(versionText, fx, fy - logoh/2f - Scl.scl(2f), Align.center);
         }).touchable = Touchable.disabled;
+    }
+
+    /** The menu is hidden behind dialogs that cover the entire screen, as it would only be a distraction there. */
+    private boolean showMenu(){
+        for(Element e : Core.scene.root.getChildren()){
+            if(e instanceof Dialog && e.fillParent && e.visible) return false;
+        }
+        return true;
     }
 
     private void buildMobile(){
@@ -145,6 +183,7 @@ public class MenuFragment{
             maps = new MobileButton(Icon.download, "@loadgame", () -> checkPlay(ui.load::show)),
             join = new MobileButton(Icon.add, "@joingame", () -> checkPlay(ui.join::show)),
             editor = new MobileButton(Icon.terrain, "@editor", () -> checkPlay(ui.maps::show)),
+            test = new MobileButton(Icon.wrench, "@testmap", () -> checkPlay(() -> ui.loadAnd(TestMap::load))),
             tools = new MobileButton(Icon.settings, "@settings", ui.settings::show),
             mods = new MobileButton(Icon.book, "@mods", ui.mods::show),
             exit = new MobileButton(Icon.exit, "@quit", () -> Core.app.exit()),
@@ -165,6 +204,7 @@ public class MenuFragment{
             container.row();
 
             container.add(editor);
+            container.add(test);
             container.add(tools);
             container.add(mods);
             // add even custom buttons (before the exit button)
@@ -184,10 +224,12 @@ public class MenuFragment{
             container.add(tools);
             container.row();
             container.add(mods);
+            container.add(test);
+            container.row();
             // add custom buttons
             for(int i = 0; i < customs.size; i++){
                 container.add(customs.get(i));
-                if(i % 2 == 0) container.row();
+                if(i % 2 == 1) container.row();
             }
             container.add(ios ? about : exit);
         }
@@ -197,14 +239,18 @@ public class MenuFragment{
         container.clear();
         container.setSize(Core.graphics.getWidth(), Core.graphics.getHeight());
 
-        float width = 230f;
-        Drawable background = Styles.black6;
-
+        currentMenu = null;
         container.left();
-        container.add().width(Core.graphics.getWidth()/10f);
-        container.table(background, t -> {
-            t.defaults().width(width).height(70f);
+        container.add().width(menuPad() / Scl.scl(1f));
+        container.table(t -> {
+            //leave space for the logo
+            float top = logoTop + logoWidth / 7f + 50f;
+            t.marginTop(top).marginBottom(20f);
+            t.left();
+            t.defaults().width(menuWidth).padBottom(4f);
             t.name = "buttons";
+
+            boolean hasContinue = continueButton(t);
 
             if(desktopButtons == null){
                 desktopButtons = Seq.with(
@@ -219,26 +265,86 @@ public class MenuFragment{
                         new MenuButton("@database", Icon.book, ui.database::show),
                         new MenuButton("@about.button", Icon.info, ui.about::show)
                     ),
+                    new MenuButton("@testmap", Icon.wrench, () -> checkPlay(() -> ui.loadAnd(TestMap::load))),
                     new MenuButton("@editor", Icon.terrain, () -> checkPlay(ui.maps::show)), steam ? new MenuButton("@workshop", Icon.steam, platform::openWorkshop) : null,
                     new MenuButton("@mods", Icon.book, ui.mods::show),
                     new MenuButton("@settings", Icon.settings, ui.settings::show)
                 );
             }
 
+            //use smaller buttons if there is not enough space
+            float space = (Core.graphics.getHeight() - Core.scene.marginTop - Core.scene.marginBottom) / Scl.scl(1f) - top - 20f - (hasContinue ? 80f : 0f);
+            int count = desktopButtons.count(b -> b != null) + customButtons.size + 1;
+            t.defaults().height(Mathf.clamp(space / count - 4f, 42f, menuHeight));
+
             buttons(t, desktopButtons.toArray(MenuButton.class));
             buttons(t, customButtons.toArray(MenuButton.class));
             buttons(t, new MenuButton("@quit", Icon.exit, Core.app::exit));
-        }).width(width).growY();
+        }).width(menuWidth).growY();
 
-        container.table(background, t -> {
+        container.table(t -> {
             submenu = t;
             t.name = "submenu";
             t.color.a = 0f;
             t.top();
-            t.defaults().width(width).height(70f);
+            t.defaults().width(menuWidth).height(menuHeight).padBottom(4f);
             t.visible(() -> !t.getChildren().isEmpty());
 
-        }).width(width).growY();
+        }).width(menuWidth).padLeft(14f).growY();
+    }
+
+    /** @return the space on the left of the menu, in pixels. */
+    private float menuPad(){
+        return Core.graphics.getWidth() / 18f;
+    }
+
+    /** Darkens the left side of the screen, so that the menu can be read on any map. */
+    private void drawScrim(){
+        //cover the submenu as well when it is open
+        float open = submenu == null || submenu.getChildren().isEmpty() ? 0f : submenu.color.a;
+        float w = Core.graphics.getWidth(), h = Core.graphics.getHeight(), mid = Math.min(menuPad() + Scl.scl(menuWidth * (1f + open * 0.8f) + 60f), w * 0.6f), end = Math.min(mid + Scl.scl(560f), w);
+        float c1 = Color.toFloatBits(0.045f, 0.05f, 0.065f, 0.9f), c2 = Color.toFloatBits(0.045f, 0.05f, 0.065f, 0.72f), c3 = Color.toFloatBits(0.045f, 0.05f, 0.065f, 0f);
+
+        Draw.color();
+        Fill.quad(0f, 0f, c1, 0f, h, c1, mid, h, c2, mid, 0f, c2);
+        Fill.quad(mid, 0f, c2, mid, h, c2, end, h, c3, end, 0f, c3);
+        //darker towards the bottom of the screen
+        Fill.quad(0f, 0f, c2, 0f, h * 0.22f, c3, w, h * 0.22f, c3, w, 0f, c2);
+        Draw.color();
+    }
+
+    /** Adds a button that loads the most recent save, if there is one. @return whether the button was added */
+    private boolean continueButton(Table t){
+        SaveSlot last = null;
+        for(SaveSlot slot : control.saves.getSaveSlots()){
+            if(slot.meta == null || slot.meta.rules == null) continue;
+            //sectors are only playable through the save that belongs to them
+            if(slot.isSector() && slot.getSector().save != slot) continue;
+            if(last == null || slot.getTimestamp() > last.getTimestamp()) last = slot;
+        }
+        if(last == null) return false;
+
+        SaveSlot slot = last;
+        String name = slot.isSector() ? slot.getSector().name() : slot.getName();
+
+        Button button = t.button(b -> {
+            b.left().marginLeft(16f).marginRight(12f);
+            b.image(Icon.play).color(Pal.accent).size(iconMed).padRight(14f);
+            b.table(info -> {
+                info.left().defaults().left();
+                info.add("@continue").color(Pal.accent).row();
+                info.add(name + (slot.meta.wave > 1 ? "[gray] / []" + Core.bundle.format("save.wave", slot.meta.wave) : "")).color(Color.lightGray).fontScale(0.85f).ellipsis(true).growX();
+            }).growX();
+        }, Styles.defaultb, () -> checkPlay(() -> {
+            if(slot.isSector()){
+                control.playSector(slot.getSector());
+            }else{
+                ui.load.runLoadSave(slot);
+            }
+        })).height(66f).padBottom(14f).get();
+        button.name = "continue";
+        t.row();
+        return true;
     }
 
     private void checkPlay(Runnable run){
@@ -268,7 +374,7 @@ public class MenuFragment{
         for(MenuButton b : buttons){
             if(b == null) continue;
             Button[] out = {null};
-            out[0] = t.button(b.text, b.icon, Styles.flatToggleMenut, () -> {
+            out[0] = t.button(b.text, b.icon, Styles.menut, () -> {
                 if(currentMenu == out[0]){
                     currentMenu = null;
                     fadeOutMenu();
@@ -278,7 +384,7 @@ public class MenuFragment{
                         submenu.clearChildren();
                         fadeInMenu();
                         //correctly offset the button
-                        submenu.add().height((Core.graphics.getHeight() - Core.scene.marginTop - Core.scene.marginBottom - out[0].getY(Align.topLeft)) / Scl.scl(1f));
+                        submenu.add().height((submenu.getHeight() - out[0].getY(Align.topLeft)) / Scl.scl(1f)).padBottom(0f);
                         submenu.row();
                         buttons(submenu, b.submenu.toArray());
                     }else{
@@ -287,7 +393,18 @@ public class MenuFragment{
                         b.runnable.run();
                     }
                 }
-            }).marginLeft(11f).get();
+            }).marginLeft(16f).get();
+            if(out[0] instanceof TextButton text){
+                text.getLabel().setAlignment(Align.left);
+                text.getLabelCell().padLeft(14f);
+                //icons have different sizes, make sure that the text is still aligned
+                for(var cell : text.getCells()){
+                    if(cell.get() instanceof Image image){
+                        image.setScaling(Scaling.none);
+                        cell.size(32f);
+                    }
+                }
+            }
             out[0].update(() -> out[0].setChecked(currentMenu == out[0]));
             t.row();
         }

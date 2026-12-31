@@ -15,6 +15,7 @@ import arc.scene.ui.Slider.*;
 import arc.scene.ui.TextButton.*;
 import arc.scene.ui.TextField.*;
 import arc.scene.ui.TreeElement.*;
+import arc.scene.ui.layout.*;
 import mindustry.annotations.Annotations.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
@@ -24,7 +25,15 @@ import static mindustry.gen.Tex.*;
 @StyleDefaults
 public class Styles{
     //TODO all these names are inconsistent and not descriptive
-    public static Drawable black, black9, black8, black6, black3, black5, grayPanel, grayPanelDark, none, flatDown, flatOver, accentDrawable;
+    public static Drawable black, black9, black8, black6, black3, black5, grayPanel, grayPanelDark, none, flatDown, flatOver, accentDrawable,
+    /** Horizontal line that fades out to both sides. */
+    fadeLine,
+    /** Highlight that fades out to the right, with a solid strip on the left. */
+    menuOver, menuDown,
+    /** Background of dialogs. Draws a panel around the ones that do not cover the entire screen. */
+    dialogPanel,
+    /** Background of tooltips. */
+    tooltip;
 
     public static ButtonStyle defaultb, underlineb;
 
@@ -44,6 +53,8 @@ public class Styles{
     logicTogglet,
     /** Similar to flatToggle, but with a transparent base background. */
     flatToggleMenut,
+    /** Used for the main menu and other vertical lists: no background, fading highlight. */
+    menut,
     /** Toggle variant of default style. */
     togglet,
     /** Partially transparent square button. */
@@ -103,18 +114,23 @@ public class Styles{
     public static void load(){
         var whiteui = (TextureRegionDrawable)Tex.whiteui;
 
-        black = whiteui.tint(0f, 0f, 0f, 1f);
-        black9 = whiteui.tint(0f, 0f, 0f, 0.9f);
-        black8 = whiteui.tint(0f, 0f, 0f, 0.8f);
-        black6 = whiteui.tint(0f, 0f, 0f, 0.6f);
-        black5 = whiteui.tint(0f, 0f, 0f, 0.5f);
-        black3 = whiteui.tint(0f, 0f, 0f, 0.3f);
+        black = whiteui.tint(0.055f, 0.06f, 0.075f, 1f);
+        black9 = whiteui.tint(0.055f, 0.06f, 0.075f, 0.93f);
+        black8 = whiteui.tint(0.055f, 0.06f, 0.075f, 0.86f);
+        black6 = whiteui.tint(0.055f, 0.06f, 0.075f, 0.66f);
+        black5 = whiteui.tint(0.055f, 0.06f, 0.075f, 0.54f);
+        black3 = whiteui.tint(0.055f, 0.06f, 0.075f, 0.36f);
         none = whiteui.tint(0f, 0f, 0f, 0f);
-        grayPanel = whiteui.tint(Pal.darkestGray);
-        grayPanelDark = whiteui.tint(Pal.darkestestGray);
+        grayPanel = whiteui.tint(Color.valueOf("20232a"));
+        grayPanelDark = whiteui.tint(Color.valueOf("16181d"));
         flatDown = createFlatDown();
-        flatOver = whiteui.tint(Color.valueOf("454545"));
+        flatOver = whiteui.tint(Color.valueOf("363b45"));
         accentDrawable = whiteui.tint(Pal.accent);
+        fadeLine = new FadeDrawable(0f, 1f, 0f, 0f);
+        menuOver = new FadeDrawable(0.16f, 0.09f, 0f, 3f);
+        menuDown = new FadeDrawable(0.38f, 0.22f, 0.03f, 4f);
+        dialogPanel = new DialogDrawable();
+        tooltip = createTooltip();
 
         defaultb = new ButtonStyle(){{
             down = buttonDown;
@@ -217,6 +233,17 @@ public class Styles{
             disabled = black;
             disabledFontColor = Color.gray;
         }};
+        menut = new TextButtonStyle(){{
+            font = Fonts.def;
+            fontColor = Color.valueOf("d5d9e0");
+            overFontColor = Color.white;
+            checkedFontColor = Pal.accent;
+            disabledFontColor = Color.gray;
+            up = none;
+            over = menuOver;
+            down = menuDown;
+            checked = menuDown;
+        }};
         togglet = new TextButtonStyle(){{
             font = Fonts.def;
             fontColor = Color.white;
@@ -282,6 +309,8 @@ public class Styles{
         }};
         selecti = new ImageButtonStyle(){{
             checked = buttonSelect;
+            down = buttonSelect;
+            over = flatOver;
             up = none;
         }};
         logici = new ImageButtonStyle(){{
@@ -376,6 +405,7 @@ public class Styles{
             knob = sliderKnob;
             knobOver = sliderKnobOver;
             knobDown = sliderKnobDown;
+            knobBefore = sliderFill;
         }};
 
         defaultLabel = new LabelStyle(){{
@@ -456,15 +486,15 @@ public class Styles{
         }};
 
         defaultDialog = new DialogStyle(){{
-            stageBackground = black9;
+            stageBackground = whiteui.tint(0.055f, 0.06f, 0.075f, 0.9f);
             titleFont = Fonts.def;
-            background = windowEmpty;
+            background = dialogPanel;
             titleFontColor = Pal.accent;
         }};
         fullDialog = new DialogStyle(){{
             stageBackground = black;
             titleFont = Fonts.def;
-            background = windowEmpty;
+            background = dialogPanel;
             titleFontColor = Pal.accent;
         }};
 
@@ -493,5 +523,71 @@ public class Styles{
         copy.setBottomHeight(0);
         copy.setLeftWidth(0);
         return copy;
+    }
+
+    private static Drawable createTooltip(){
+        var result = new ScaledNinePatchDrawable((ScaledNinePatchDrawable)Tex.paneSolid);
+        result.setLeftWidth(4f);
+        result.setRightWidth(4f);
+        result.setTopHeight(4f);
+        result.setBottomHeight(4f);
+        return result;
+    }
+
+    /** Draws the current color with a different opacity on the left, in the middle and on the right. */
+    private static class FadeDrawable extends BaseDrawable{
+        final float left, middle, right, strip;
+
+        FadeDrawable(float left, float middle, float right, float strip){
+            this.left = left;
+            this.middle = middle;
+            this.right = right;
+            this.strip = strip;
+        }
+
+        @Override
+        public void draw(float x, float y, float width, float height){
+            Color base = Draw.getColor();
+            float r = base.r, g = base.g, b = base.b, a = base.a;
+
+            //highlights are always drawn with the accent color
+            if(strip > 0f){
+                r *= Pal.accent.r;
+                g *= Pal.accent.g;
+                b *= Pal.accent.b;
+            }
+
+            float c1 = Color.toFloatBits(r, g, b, a * left), c2 = Color.toFloatBits(r, g, b, a * middle), c3 = Color.toFloatBits(r, g, b, a * right);
+            float mid = x + width / 2f, end = x + width, top = y + height;
+            Fill.quad(x, y, c1, x, top, c1, mid, top, c2, mid, y, c2);
+            Fill.quad(mid, y, c2, mid, top, c2, end, top, c3, end, y, c3);
+
+            if(strip > 0f){
+                float w = Scl.scl(strip), c = Color.toFloatBits(r, g, b, a);
+                Fill.quad(x, y, c, x, top, c, x + w, top, c, x + w, y, c);
+            }
+        }
+    }
+
+    /** Has the padding of an empty window, so that the panel does not change the layout of the dialog; the panel is drawn slightly larger than the dialog instead. */
+    private static class DialogDrawable extends BaseDrawable{
+        static final float pad = 16f;
+
+        DialogDrawable(){
+            super(windowEmpty);
+        }
+
+        @Override
+        public void draw(float x, float y, float width, float height){
+            float
+            sw = Core.graphics.getWidth() - Core.scene.marginLeft - Core.scene.marginRight,
+            sh = Core.graphics.getHeight() - Core.scene.marginTop - Core.scene.marginBottom;
+
+            if(width >= sw - 2f && height >= sh - 2f) return;
+
+            float p = Scl.scl(pad);
+            float x1 = Math.max(x - p, 0f), y1 = Math.max(y - p, 0f), x2 = Math.min(x + width + p, Core.graphics.getWidth()), y2 = Math.min(y + height + p, Core.graphics.getHeight());
+            Tex.window.draw(x1, y1, x2 - x1, y2 - y1);
+        }
     }
 }

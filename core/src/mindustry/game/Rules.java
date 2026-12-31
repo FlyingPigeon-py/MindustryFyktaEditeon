@@ -143,6 +143,8 @@ public class Rules{
     public boolean allowEnvironmentDeconstruct = false;
     /** If true, buildings will be constructed instantly, with no limit on blocks placed per second. This is highly experimental and may cause lag! */
     public boolean instantBuild = false;
+    /** If true, all blocks can be placed on any floor and in any environment, and units and waves can be summoned from a menu. See {@link TestMap}. */
+    public boolean testMap = false;
     /** If true, bannedBlocks becomes a whitelist. */
     public boolean blockWhitelist = false;
     /** If true, bannedUnits becomes a whitelist. */

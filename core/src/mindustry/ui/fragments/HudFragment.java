@@ -548,6 +548,10 @@ public class HudFragment{
             editorMain.row().add().growY();
             editorMain.visible(() -> shown() && state.isEditor());
 
+            cont.row();
+            cont.collapser(t -> t.button("@testmap.panel", Icon.units, Styles.flatBordert, () -> ui.testMap.show()).width(dsize * 5 + 4f).height(dsize), () -> state.rules.testMap && !net.client() && shown()).left().name("testmap");
+            cont.row();
+
             //fps display
             cont.table(info -> {
                 info.name = "fps/ping";
@@ -770,12 +774,20 @@ public class HudFragment{
 
             //create container table which will align and move
             Table container = Core.scene.table();
-            container.top().add(table);
+            placeToast(container, table);
             container.setTranslation(0, table.getPrefHeight());
-            container.actions(Actions.translateBy(0, -table.getPrefHeight(), 1f, Interp.fade), Actions.delay(2.5f),
+            container.actions(Actions.parallel(Actions.translateBy(0, -table.getPrefHeight(), 0.5f, Interp.pow3Out), Actions.fadeIn(0.35f)), Actions.delay(3f),
             //nesting actions() calls is necessary so the right prefHeight() is used
-            Actions.run(() -> container.actions(Actions.translateBy(0, table.getPrefHeight(), 1f, Interp.fade), Actions.remove())));
+            Actions.run(() -> container.actions(Actions.parallel(Actions.translateBy(0, table.getPrefHeight(), 0.5f, Interp.pow3In), Actions.fadeOut(0.45f)), Actions.remove())));
         });
+    }
+
+    /** Places a notification at the top of the screen, below the items in the core. */
+    private void placeToast(Table container, Table toast){
+        Element info = Core.scene.find("coreinfo");
+        container.color.a = 0f;
+        container.touchable = Touchable.disabled;
+        container.top().add(toast).padTop(info != null && info.visible ? info.getPrefHeight() / Scl.scl(1f) + 6f : 6f);
     }
 
     public void showPauseDisabled(){
@@ -818,11 +830,11 @@ public class HudFragment{
 
                 //create container table which will align and move
                 Table container = Core.scene.table();
-                container.top().add(table);
+                placeToast(container, table);
                 container.setTranslation(0, table.getPrefHeight());
-                container.actions(Actions.translateBy(0, -table.getPrefHeight(), 1f, Interp.fade), Actions.delay(2.5f),
+                container.actions(Actions.parallel(Actions.translateBy(0, -table.getPrefHeight(), 0.5f, Interp.pow3Out), Actions.fadeIn(0.35f)), Actions.delay(3f),
                 //nesting actions() calls is necessary so the right prefHeight() is used
-                Actions.run(() -> container.actions(Actions.translateBy(0, table.getPrefHeight(), 1f, Interp.fade), Actions.run(() -> {
+                Actions.run(() -> container.actions(Actions.parallel(Actions.translateBy(0, table.getPrefHeight(), 0.5f, Interp.pow3In), Actions.fadeOut(0.45f)), Actions.run(() -> {
                     lastUnlockTable = null;
                     lastUnlockLayout = null;
                 }), Actions.remove())));

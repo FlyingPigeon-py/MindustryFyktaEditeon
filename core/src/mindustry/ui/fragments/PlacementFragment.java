@@ -37,6 +37,9 @@ import static mindustry.Vars.*;
 public class PlacementFragment{
     final int rowWidth = 4;
 
+    String search = "";
+    @Nullable TextField searchField;
+    long lastSearchClose = -100;
     public Category currentCategory = Category.distribution;
 
     Seq<Block> returnArray = new Seq<>(), returnArray2 = new Seq<>();
@@ -175,7 +178,7 @@ public class PlacementFragment{
     }
 
     boolean gridUpdate(InputHandler input){
-        scrollPositions.put(currentCategory, blockPane.getScrollY());
+        if(!searching()) scrollPositions.put(currentCategory, blockPane.getScrollY());
 
         if(updatePick(input)){
             return true;
@@ -291,7 +294,7 @@ public class PlacementFragment{
                     ButtonGroup<ImageButton> group = new ButtonGroup<>();
                     group.setMinCheckCount(0);
 
-                    for(Block block : getUnlockedByCategory(currentCategory)){
+                    for(Block block : searching() ? getSearched() : getUnlockedByCategory(currentCategory)){
                         if(!unlocked(block)) continue;
                         if(index++ % rowWidth == 0){
                             blockTable.row();
@@ -304,6 +307,8 @@ public class PlacementFragment{
                                     ui.showInfoFade("@copied");
                                 }else{
                                     control.input.block = control.input.block == block ? null : block;
+                                    //search results can be from any category
+                                    if(searching()) currentCategory = block.category;
                                     selectedBlocks.put(currentCategory, control.input.block);
                                 }
                             }
@@ -328,6 +333,11 @@ public class PlacementFragment{
                             }
                         });
                     }
+                    if(index == 0 && searching()){
+                        blockTable.add("@none.found").width(46f * rowWidth).height(46f).labelAlign(Align.center);
+                        index = rowWidth;
+                    }
+
                     //add missing elements to even out table size
                     if(index < 4){
                         for(int i = 0; i < 4-index; i++){
@@ -472,7 +482,7 @@ public class PlacementFragment{
                 {
                     commandTable.touchable = Touchable.enabled;
                     commandTable.add(Core.bundle.get("commandmode.name")).fill().center().labelAlign(Align.center).row();
-                    commandTable.image().color(Pal.accent).growX().pad(20f).padTop(0f).padBottom(4f).row();
+                    commandTable.image(Styles.fadeLine).color(Pal.accent).growX().height(3f).pad(20f).padTop(0f).padBottom(4f).row();
                     commandTable.table(u -> {
 
                         Bits activeCommands = new Bits(content.unitCommands().size);
@@ -676,6 +686,36 @@ public class PlacementFragment{
                 {
                     blockCatTable.table(Tex.pane2, blocksSelect -> {
                         blocksSelect.margin(4).marginTop(0);
+
+                        search = "";
+                        if(!mobile){
+                            blocksSelect.table(s -> {
+                                s.image(Icon.zoomSmall).color(Color.gray).padLeft(6f).padRight(6f);
+                                searchField = s.field("", text -> {
+                                    search = Strings.stripColors(text).trim().toLowerCase();
+                                    rebuildCategory.run();
+                                }).growX().height(34f).maxTextLength(30).get();
+                                searchField.setMessageText("@players.search");
+                                searchField.keyDown(KeyCode.enter, () -> {
+                                    //select the first result
+                                    Block first = searching() ? getSearched().firstOpt() : null;
+                                    if(first != null){
+                                        currentCategory = first.category;
+                                        control.input.block = first;
+                                        selectedBlocks.put(currentCategory, first);
+                                        clearSearch();
+                                        rebuildCategory.run();
+                                    }
+                                    Core.scene.setKeyboardFocus(null);
+                                });
+                                searchField.keyDown(KeyCode.escape, () -> {
+                                    lastSearchClose = Core.graphics.getFrameId();
+                                    clearSearch();
+                                    rebuildCategory.run();
+                                    Core.scene.setKeyboardFocus(null);
+                                });
+                            }).growX().padTop(4f).padBottom(2f).row();
+                        }
                         blockPane = blocksSelect.pane(blocks -> blockTable = blocks).height(194f).update(pane -> {
                             if(pane.hasScroll()){
                                 Element result = Core.scene.getHoverElement();
@@ -728,6 +768,7 @@ public class PlacementFragment{
                             }
 
                             categories.button(ui.getIcon(cat.name()), Styles.clearTogglei, () -> {
+                                clearSearch();
                                 currentCategory = cat;
                                 if(control.input.block != null){
                                     control.input.block = getSelectedBlock(currentCategory);
@@ -743,11 +784,31 @@ public class PlacementFragment{
                 rebuildCategory.run();
                 frame.update(() -> {
                     if(!control.input.commandMode && gridUpdate(control.input)){
+                        clearSearch();
                         rebuildCategory.run();
                     }
                 });
             });
         });
+    }
+
+    /** @return whether the escape key was just used to close the search field, and should not do anything else. */
+    public boolean justClosedSearch(){
+        return Core.graphics.getFrameId() - lastSearchClose <= 1;
+    }
+
+    boolean searching(){
+        return !search.isEmpty();
+    }
+
+    void clearSearch(){
+        search = "";
+        if(searchField != null) searchField.setText("");
+    }
+
+    Seq<Block> getSearched(){
+        return returnArray2.selectFrom(content.blocks(), block -> block.isVisible() && unlocked(block) &&
+            (block.localizedName.toLowerCase().contains(search) || block.name.contains(search)));
     }
 
     @Nullable String getUnplaceableReason(Block block){

@@ -58,62 +58,59 @@ public class PausedDialog extends BaseDialog{
         });
 
         if(!mobile){
-            float tpad = -60f;
+            Table menu = cont.table(Tex.window).margin(24f).get();
 
             if(steam){
-                tpad = 0f;
-
-                cont.check("@steam.friendsonly", !Core.settings.getBool("steampublichost2"), val -> {
+                menu.check("@steam.friendsonly", !Core.settings.getBool("steampublichost2"), val -> {
                     Core.settings.put("steampublichost2", !val);
                     platform.updateLobby();
                 }).colspan(2).left().with(c -> ui.addDescTooltip(c, "@steam.friendsonly.tooltip")).width(440f)
-                    .visible(() -> net.server()).center().colspan(2).fillX().padBottom(10f).padTop(-60f).row();
+                    .visible(() -> net.server()).center().fillX().padBottom(10f).row();
             }
 
-            float dw = 220f;
-            cont.defaults().width(dw).height(55).pad(5f);
+            float dw = 236f, fullWidth = dw * 2f + 10f;
+            menu.defaults().width(dw).height(56f).pad(5f);
 
             boolean showObjective = state.rules.sector != null && state.rules.sector.preset != null && state.rules.sector.preset.description != null;
 
-            if(showObjective){
-                cont.button("@objective", Icon.info, () -> ui.fullText.show("@objective", state.rules.sector != null && state.rules.sector.preset != null ? state.rules.sector.preset.description : "oh dear")).padTop(tpad);
+            menu.button("@continue", Icon.play, this::hide).name("back").colspan(2).width(fullWidth).height(64f).row();
+
+            if(state.rules.sector != null){
+                if(showObjective){
+                    menu.button("@objective", Icon.info, () -> ui.fullText.show("@objective", state.rules.sector != null && state.rules.sector.preset != null ? state.rules.sector.preset.description : "oh dear"));
+                }
+
+                menu.button("@abandon", Icon.cancel, () -> ui.planet.abandonSectorConfirm(state.rules.sector, this::hide))
+                .colspan(showObjective ? 1 : 2).width(showObjective ? dw : fullWidth)
+                .disabled(b -> net.client() || state.gameOver).row();
             }
-
-            cont.button("@abandon", Icon.cancel, () -> ui.planet.abandonSectorConfirm(state.rules.sector, this::hide)).padTop(tpad)
-            .colspan(showObjective ? 1 : 2).width(showObjective ? dw : dw * 2 + 10f)
-            .disabled(b -> net.client() || state.gameOver).visible(() -> state.rules.sector != null).row();
-
-            cont.button("@back", Icon.left, this::hide).name("back");
-            cont.button("@settings", Icon.settings, ui.settings::show).name("settings");
 
             if(!state.isCampaign() && !state.isEditor()){
-                cont.row();
-                cont.button("@savegame", Icon.save, save::show);
-                cont.button("@loadgame", Icon.upload, load::show).disabled(b -> net.active());
+                menu.button("@savegame", Icon.save, save::show);
+                menu.button("@loadgame", Icon.upload, load::show).disabled(b -> net.active()).row();
             }
 
-            cont.row();
-
             //the button runs out of space when the editor button is added, so use the mobile text
-            cont.button(state.isEditor() ? "@hostserver.mobile" : "@hostserver", Icon.host, () -> {
+            menu.button(state.isEditor() ? "@hostserver.mobile" : "@hostserver", Icon.host, () -> {
                 if(net.server() && steam){
                     platform.inviteFriends();
                 }else{
                     ui.host.show();
                 }
-            }).disabled(b -> !((steam && net.server()) || !net.active())).colspan(state.isEditor() ? 1 : 2).width(state.isEditor() ? dw : dw * 2 + 10f)
+            }).disabled(b -> !((steam && net.server()) || !net.active())).colspan(state.isEditor() ? 1 : 2).width(state.isEditor() ? dw : fullWidth)
                 .update(e -> e.setText(net.server() && steam ? "@invitefriends" : state.isEditor() ? "@hostserver.mobile" : "@hostserver"));
 
             if(state.isEditor()){
-                cont.button("@editor.worldprocessors", Icon.logic, () -> {
+                menu.button("@editor.worldprocessors", Icon.logic, () -> {
                     hide();
                     processors.show();
                 });
             }
 
-            cont.row();
+            menu.row();
 
-            cont.button("@quit", Icon.exit, this::showQuitConfirm).colspan(2).width(dw + 10f).update(s -> s.setText(control.saves.getCurrent() != null && control.saves.getCurrent().isAutosave() ? "@save.quit" : "@quit"));
+            menu.button("@settings", Icon.settings, ui.settings::show).name("settings");
+            menu.button("@quit", Icon.exit, this::showQuitConfirm).update(s -> s.setText(control.saves.getCurrent() != null && control.saves.getCurrent().isAutosave() ? "@save.quit" : "@quit"));
 
         }else{
             cont.defaults().size(130f).pad(5);

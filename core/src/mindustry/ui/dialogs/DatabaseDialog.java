@@ -151,9 +151,15 @@ public class DatabaseDialog extends BaseDialog{
 
             if(tmpCategory.isEmpty() || !categoryHasResult) continue;
 
-            all.add("@database-category." + categoryName).growX().left().color(Pal.accent);
+            int total = 0, found = 0;
+            for(var list : tmpCategory.values()){
+                total += list.size;
+                found += list.count(this::unlocked);
+            }
+            String progress = found == total ? "" : "  [gray]" + found + " / " + total;
+            all.add(bundle.get("database-category." + categoryName) + progress).growX().left().color(Pal.accent);
             all.row();
-            all.image().pad(5).padLeft(0).padRight(0).height(3).color(Pal.accent).growX();
+            all.image().pad(5).padLeft(0).padRight(0).height(2).color(Pal.accent).growX();
             all.row();
 
             all.table(sub -> {
@@ -165,7 +171,7 @@ public class DatabaseDialog extends BaseDialog{
                     if(!"default".equals(tagName)){
                         sub.table(tag -> {
                             tag.add("@database-tag." + tagName).left().color(Pal.gray);
-                            tag.image().growX().pad(5).height(3).color(Pal.gray);
+                            tag.image().growX().pad(5).height(2).color(Pal.gray);
                         }).pad(4, 8, 4, 8).growX();
                         sub.row();
                     }
@@ -177,7 +183,7 @@ public class DatabaseDialog extends BaseDialog{
                         int count = 0;
 
                         for(var unlock : array){
-                            Image image = unlocked(unlock) ? new Image(new TextureRegionDrawable(unlock.uiIcon), mobile ? Color.white : Color.lightGray).setScaling(Scaling.fit) : new Image(Icon.lock, Pal.gray);
+                            Image image = unlocked(unlock) ? new Image(new TextureRegionDrawable(unlock.uiIcon), mobile ? Color.white : Color.lightGray).setScaling(Scaling.fit) : new Image(Icon.lockSmall, Color.valueOf("3b404b")).setScaling(Scaling.none);
 
                             //banned cross and patched icon
                             list.stack(image, new Stack(){{

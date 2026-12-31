@@ -158,7 +158,7 @@ public class ModBrowserDialog extends BaseDialog{
 
             cont.add("@mod.dependencies.status").color(Pal.accent).center();
             cont.row();
-            cont.image().width(300f).pad(2).height(4f).color(Pal.accent);
+            cont.image(Styles.fadeLine).width(300f).pad(2).height(3f).color(Pal.accent);
             cont.row();
 
             cont.pane(p -> {
@@ -188,7 +188,7 @@ public class ModBrowserDialog extends BaseDialog{
             cont.row();
 
             if(success.any()){
-                cont.image().width(300f).pad(2).height(4f).color(Pal.accent);
+                cont.image(Styles.fadeLine).width(300f).pad(2).height(3f).color(Pal.accent);
                 cont.row();
                 cont.add("@mods.reloadexit").center();
                 cont.row();

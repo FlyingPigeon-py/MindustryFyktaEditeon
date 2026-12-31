@@ -1,6 +1,7 @@
 package mindustry.ui.dialogs;
 
 import arc.*;
+import arc.math.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
@@ -58,6 +59,7 @@ public class LanguageDialog extends BaseDialog{
         super("@settings.language");
         addCloseButton();
         setup();
+        onResize(this::setup);
     }
 
     public static String getDisplayName(Locale locale){
@@ -72,9 +74,10 @@ public class LanguageDialog extends BaseDialog{
         pane.setScrollingDisabled(true, false);
 
         ButtonGroup<TextButton> group = new ButtonGroup<>();
+        int cols = Mathf.clamp((int)(Core.graphics.getWidth() / Scl.scl(310f)), 1, 3), count = 0;
 
         for(Locale loc : locales){
-            TextButton button = new TextButton(getDisplayName(loc), Styles.flatTogglet);
+            TextButton button = new TextButton(getDisplayName(loc), Styles.togglet);
             button.clicked(() -> {
                 if(getLocale().equals(loc)) return;
                 Core.settings.put("locale", loc.toString());
@@ -82,9 +85,11 @@ public class LanguageDialog extends BaseDialog{
                 player.locale = loc.toString();
                 ui.showInfo("@language.restart");
             });
-            langs.add(button).group(group).update(t -> t.setChecked(loc.equals(getLocale()))).size(400f, 50f).row();
+            langs.add(button).group(group).update(t -> t.setChecked(loc.equals(getLocale()))).size(cols == 1 ? 400f : 280f, 50f).pad(3f);
+            if(++count % cols == 0) langs.row();
         }
 
+        cont.clear();
         cont.add(pane);
     }
 

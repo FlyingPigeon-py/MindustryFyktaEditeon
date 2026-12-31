@@ -226,11 +226,11 @@ public class Build{
         }
 
         //campaign darkness check
-        if(!type.ignoreBuildDarkness && world.getDarkness(x, y) >= 3){
+        if(!type.ignoreBuildDarkness && !state.rules.testMap && world.getDarkness(x, y) >= 3){
             return false;
         }
 
-        if(!type.requiresWater && !contactsShallows(tile.x, tile.y, type) && !type.placeableLiquid){
+        if(!type.requiresWater && !state.rules.testMap && !contactsShallows(tile.x, tile.y, type) && !type.placeableLiquid){
             return false;
         }
 
@@ -248,13 +248,13 @@ public class Build{
 
                 if(
                 check == null || //nothing there
-                (type.size == 2 && world.getDarkness(wx, wy) >= 3) ||
+                (type.size == 2 && !state.rules.testMap && world.getDarkness(wx, wy) >= 3) ||
                 (state.rules.staticFog && state.rules.fog && !fogControl.isDiscovered(team, wx, wy)) ||
-                (check.floor().isDeep() && !type.floating && !type.requiresWater && !type.placeableLiquid) || //deep water
+                (check.floor().isDeep() && !state.rules.testMap && !type.floating && !type.requiresWater && !type.placeableLiquid) || //deep water
                 (!state.rules.derelictRepair && check.team() == Team.derelict && check.build != null) ||
                 (type == check.block() && check.build != null && rotation == check.build.rotation && type.rotate && !((type == check.block && team != Team.derelict && check.team() == Team.derelict))) || //same block, same rotation
                 !check.interactable(team) || //cannot interact
-                !check.floor().placeableOn && !type.ignoreBuildDarkness || //solid floor
+                !check.floor().placeableOn && !type.ignoreBuildDarkness && !state.rules.testMap || //solid floor
                 //when you have a payload, you cannot place blocks on things, even if normal placement rules allow it. this is a hack that assumes checkVisible = true means it's coming from a payload
                 (!checkVisible && checkCoreRadius && !check.block().alwaysReplace) || //replacing a block that should be replaced (e.g. payload placement)
                     !(((type.canReplace(check.block()) || (check.build != null && check.build.canBeReplaced(type)) || (type == check.block && team != Team.derelict && check.team() == Team.derelict)) || //can replace type OR can replace derelict block of same type

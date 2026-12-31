@@ -211,9 +211,13 @@ public class MenuRenderer implements Disposable{
     public void render(){
         time += Time.delta;
         float scaling = Math.max(Scl.scl(4f), Math.max(Core.graphics.getWidth() / ((width - 1f) * tilesize), Core.graphics.getHeight() / ((height - 1f) * tilesize)));
-        camera.position.set(width * tilesize / 2f, height * tilesize / 2f);
-        camera.resize(Core.graphics.getWidth() / scaling,
-        Core.graphics.getHeight() / scaling);
+        //zoom in a bit, and use the space around the view to slowly move over the map
+        scaling *= 1.12f;
+        camera.resize(Core.graphics.getWidth() / scaling, Core.graphics.getHeight() / scaling);
+        camera.position.set(
+            width * tilesize / 2f + Mathf.sin(time, 1500f, Math.max((width - 1f) * tilesize - camera.width, 0f) / 2f),
+            height * tilesize / 2f + Mathf.cos(time, 1900f, Math.max((height - 1f) * tilesize - camera.height, 0f) / 2f)
+        );
 
         mat.set(Draw.proj());
         Draw.flush();
