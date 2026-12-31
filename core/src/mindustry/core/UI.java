@@ -83,6 +83,9 @@ public class UI implements ApplicationListener, Loadable{
 
     public Cursor drillCursor, unloadCursor, targetCursor, repairCursor;
 
+    /** Displays the entire interface as a hologram. */
+    public final HologramRenderer hologram = new HologramRenderer();
+
     private @Nullable Element lastAnnouncement;
 
     /** Maps popups to ids so that they can be removed or updated by id. */
@@ -130,8 +133,14 @@ public class UI implements ApplicationListener, Loadable{
         Tex.loadStyles();
         Fonts.loadContentIcons();
 
-        Dialog.setShowAction(() -> sequence(alpha(0f), fadeIn(0.14f, Interp.pow2Out)));
-        Dialog.setHideAction(() -> sequence(fadeOut(0.1f)));
+        Dialog.setShowAction(() -> {
+            hologram.glitch(0.35f);
+            return sequence(alpha(0f), parallel(fadeIn(0.12f, Interp.pow2Out), new ScreenAction(true, 0.2f)));
+        });
+        Dialog.setHideAction(() -> {
+            hologram.closed();
+            return sequence(parallel(fadeOut(0.12f, Interp.pow3In), new ScreenAction(false, 0.12f)), scaleTo(1f, 1f));
+        });
 
         Tooltips.getInstance().animations = false;
         Tooltips.getInstance().textProvider = text -> new Tooltip(t -> t.background(Styles.tooltip).margin(8f).add(text));
@@ -144,7 +153,11 @@ public class UI implements ApplicationListener, Loadable{
             Core.app.post(() -> showErrorMessage("Failed to access local storage.\nSettings will not be saved."));
         });
 
-        ClickListener.clicked = () -> Sounds.uiButton.play();
+        UISounds.load();
+        ClickListener.clicked = () -> {
+            Sounds.uiButton.play();
+            hologram.click();
+        };
 
         drillCursor = Core.graphics.newCursor("drill", Fonts.cursorScale());
         unloadCursor = Core.graphics.newCursor("unload", Fonts.cursorScale());
@@ -166,7 +179,9 @@ public class UI implements ApplicationListener, Loadable{
         Events.fire(Trigger.uiDrawBegin);
 
         Core.scene.act();
+        hologram.begin();
         Core.scene.draw();
+        hologram.end();
 
         if(Core.input.keyTap(KeyCode.mouseLeft) && Core.scene.hasField()){
             Element e = Core.scene.getHoverElement();
@@ -754,6 +769,29 @@ public class UI implements ApplicationListener, Loadable{
             return Mathf.round(number, 10);
         }else{
             return number;
+        }
+    }
+
+    /** Unfolds an element from a horizontal line, or folds it back, like the picture of an old screen that is turned on and off. */
+    static class ScreenAction extends TemporalAction{
+        final boolean open;
+
+        ScreenAction(boolean open, float duration){
+            super(duration, open ? Interp.pow4Out : Interp.pow3In);
+            this.open = open;
+        }
+
+        @Override
+        protected void update(float percent){
+            if(HologramRenderer.setting() <= 0.001f || !Core.settings.getBool("hologlitch")){
+                target.setScale(1f, 1f);
+                return;
+            }
+            float value = open ? percent : 1f - percent;
+            //the size is only known after the first layout
+            target.setOrigin(Align.center);
+            //the width has to stay the same, or the background of the dialog does not reach the edge of the screen
+            target.setScale(1f, Math.max(value, 0.01f));
         }
     }
 }

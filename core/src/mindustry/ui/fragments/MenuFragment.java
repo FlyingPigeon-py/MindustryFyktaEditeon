@@ -27,10 +27,11 @@ import static mindustry.Vars.*;
 import static mindustry.gen.Tex.*;
 
 public class MenuFragment{
-    private static final float logoWidth = 470f, logoTop = 46f, menuWidth = 290f, menuHeight = 58f;
+    private static final float logoWidth = 330f, logoTop = 50f, menuWidth = 330f, menuHeight = 58f, submenuWidth = 380f, slabPad = 38f;
 
     private Table container, submenu;
     private Button currentMenu;
+    private float submenuOpen, submenuTarget;
     private MenuRenderer renderer;
     private Seq<MenuButton> customButtons = new Seq<>();
     public Seq<MenuButton> desktopButtons = null;
@@ -47,7 +48,7 @@ public class MenuFragment{
 
         parent.fill((x, y, w, h) -> {
             renderer.render();
-            if(!mobile) drawScrim();
+            if(!mobile) drawPanels();
         });
 
         parent.fill(c -> {
@@ -137,13 +138,13 @@ public class MenuFragment{
                 //the logo is part of the menu column
                 logow = Math.min(Scl.scl(logoWidth), width - Scl.scl(20));
                 logoh = logow * (float)logo.height / logo.width;
-                float lx = Core.scene.marginLeft + menuPad() + Scl.scl(6f), ly = height - Scl.scl(logoTop) - logoh / 2f - (Core.settings.getBool("macnotch") ? Scl.scl(macNotchHeight) : 0f);
+                float lx = Core.scene.marginLeft + menuPad() + Scl.scl(menuWidth) / 2f, ly = height - Scl.scl(logoTop) - logoh / 2f - (Core.settings.getBool("macnotch") ? Scl.scl(macNotchHeight) : 0f);
 
                 Draw.color();
-                Draw.rect(logo, (int)(lx + logow / 2f), (int)ly, logow, logoh);
+                Draw.rect(logo, (int)lx, (int)ly, logow, logoh);
 
                 Fonts.outline.setColor(Color.white);
-                Fonts.outline.draw(versionText, lx + Scl.scl(4f), ly - logoh / 2f - Scl.scl(8f), Align.left);
+                Fonts.outline.draw(versionText, lx, ly - logoh / 2f - Scl.scl(8f), Align.center);
                 return;
             }
 
@@ -247,7 +248,7 @@ public class MenuFragment{
             float top = logoTop + logoWidth / 7f + 50f;
             t.marginTop(top).marginBottom(20f);
             t.left();
-            t.defaults().width(menuWidth).padBottom(4f);
+            t.defaults().width(menuWidth).padBottom(2f);
             t.name = "buttons";
 
             boolean hasContinue = continueButton(t);
@@ -255,15 +256,15 @@ public class MenuFragment{
             if(desktopButtons == null){
                 desktopButtons = Seq.with(
                     new MenuButton("@play", Icon.play,
-                        new MenuButton("@campaign", Icon.play, () -> checkPlay(ui.planet::show)),
-                        new MenuButton("@joingame", Icon.add, () -> checkPlay(ui.join::show)),
-                        new MenuButton("@customgame", Icon.terrain, () -> checkPlay(ui.custom::show)),
-                        new MenuButton("@loadgame", Icon.download, () -> checkPlay(ui.load::show))
+                        new MenuButton("@campaign", Icon.play, () -> checkPlay(ui.planet::show)).describe("@menu.campaign.description"),
+                        new MenuButton("@joingame", Icon.add, () -> checkPlay(ui.join::show)).describe("@menu.joingame.description"),
+                        new MenuButton("@customgame", Icon.terrain, () -> checkPlay(ui.custom::show)).describe("@menu.customgame.description"),
+                        new MenuButton("@loadgame", Icon.download, () -> checkPlay(ui.load::show)).describe("@menu.loadgame.description")
                     ),
                     new MenuButton("@database.button", Icon.menu,
-                        new MenuButton("@schematics", Icon.paste, ui.schematics::show),
-                        new MenuButton("@database", Icon.book, ui.database::show),
-                        new MenuButton("@about.button", Icon.info, ui.about::show)
+                        new MenuButton("@schematics", Icon.paste, ui.schematics::show).describe("@menu.schematics.description"),
+                        new MenuButton("@database", Icon.book, ui.database::show).describe("@menu.database.description"),
+                        new MenuButton("@about.button", Icon.info, ui.about::show).describe("@menu.about.description")
                     ),
                     new MenuButton("@testmap", Icon.wrench, () -> checkPlay(() -> ui.loadAnd(TestMap::load))),
                     new MenuButton("@editor", Icon.terrain, () -> checkPlay(ui.maps::show)), steam ? new MenuButton("@workshop", Icon.steam, platform::openWorkshop) : null,
@@ -285,32 +286,54 @@ public class MenuFragment{
         container.table(t -> {
             submenu = t;
             t.name = "submenu";
-            t.color.a = 0f;
-            t.top();
-            t.defaults().width(menuWidth).height(menuHeight).padBottom(4f);
+            t.color.a = submenuOpen = 0f;
+            submenuTarget = 0f;
+            t.top().left();
             t.visible(() -> !t.getChildren().isEmpty());
-
-        }).width(menuWidth).padLeft(14f).growY();
+            t.update(() -> {
+                submenuOpen = Mathf.lerp(submenuOpen, submenuTarget, 1f - (float)Math.exp(-Math.min(Core.graphics.getDeltaTime(), 0.05f) * 16f));
+                t.color.a = Mathf.clamp(submenuOpen * 1.6f - 0.6f);
+                t.setTranslation((submenuOpen - 1f) * Scl.scl(70f), 0f);
+                if(submenuTarget <= 0f && submenuOpen < 0.03f) t.clearChildren();
+            });
+        }).width(submenuWidth).padLeft(slabPad * 2f).growY();
     }
 
     /** @return the space on the left of the menu, in pixels. */
     private float menuPad(){
-        return Core.graphics.getWidth() / 18f;
+        return Scl.scl(slabPad);
     }
 
-    /** Darkens the left side of the screen, so that the menu can be read on any map. */
-    private void drawScrim(){
-        //cover the submenu as well when it is open
-        float open = submenu == null || submenu.getChildren().isEmpty() ? 0f : submenu.color.a;
-        float w = Core.graphics.getWidth(), h = Core.graphics.getHeight(), mid = Math.min(menuPad() + Scl.scl(menuWidth * (1f + open * 0.8f) + 60f), w * 0.6f), end = Math.min(mid + Scl.scl(560f), w);
-        float c1 = Color.toFloatBits(0.045f, 0.05f, 0.065f, 0.9f), c2 = Color.toFloatBits(0.045f, 0.05f, 0.065f, 0.72f), c3 = Color.toFloatBits(0.045f, 0.05f, 0.065f, 0f);
+    /** Draws the panels behind the menu and the submenu. They reach over the entire height of the screen. */
+    private void drawPanels(){
+        if(!showMenu()) return;
 
+        float h = Core.graphics.getHeight(), left = Core.scene.marginLeft, line = Scl.scl(2f);
+        float x1 = left + menuPad() + Scl.scl(menuWidth + slabPad), x2 = x1 + Scl.scl(submenuWidth + slabPad * 2f) * submenuOpen;
+
+        if(submenuOpen > 0.01f && !submenu.getChildren().isEmpty()){
+            Draw.color(0.075f, 0.065f, 0.045f, 0.9f);
+            Fill.crect(x1, 0f, x2 - x1, h);
+            Draw.color(Pal.accent, 0.55f);
+            Fill.crect(x2 - line, 0f, line, h);
+            shade(x2, h, 0.45f);
+            shade(x1, h, 0.5f * submenuOpen);
+        }else{
+            shade(x1, h, 0.45f);
+        }
+
+        Draw.color(0.035f, 0.031f, 0.024f, 0.94f);
+        Fill.crect(0f, 0f, x1, h);
+        Draw.color(Pal.accent, 0.3f);
+        Fill.crect(x1 - line, 0f, line, h);
         Draw.color();
-        Fill.quad(0f, 0f, c1, 0f, h, c1, mid, h, c2, mid, 0f, c2);
-        Fill.quad(mid, 0f, c2, mid, h, c2, end, h, c3, end, 0f, c3);
-        //darker towards the bottom of the screen
-        Fill.quad(0f, 0f, c2, 0f, h * 0.22f, c3, w, h * 0.22f, c3, w, 0f, c2);
+    }
+
+    /** Draws a shadow on the right of a panel. */
+    private void shade(float x, float h, float alpha){
+        float c1 = Color.toFloatBits(0f, 0f, 0f, alpha), c2 = Color.toFloatBits(0f, 0f, 0f, 0f), w = Scl.scl(26f);
         Draw.color();
+        Fill.quad(x, 0f, c1, x, h, c1, x + w, h, c2, x + w, 0f, c2);
     }
 
     /** Adds a button that loads the most recent save, if there is one. @return whether the button was added */
@@ -329,11 +352,11 @@ public class MenuFragment{
 
         Button button = t.button(b -> {
             b.left().marginLeft(16f).marginRight(12f);
-            b.image(Icon.play).color(Pal.accent).size(iconMed).padRight(14f);
+            b.image(Icon.play).color(Pal.accent).scaling(Scaling.none).size(32f).padRight(14f);
             b.table(info -> {
                 info.left().defaults().left();
                 info.add("@continue").color(Pal.accent).row();
-                info.add(name + (slot.meta.wave > 1 ? "[gray] / []" + Core.bundle.format("save.wave", slot.meta.wave) : "")).color(Color.lightGray).fontScale(0.85f).ellipsis(true).growX();
+                info.add(name + (slot.meta.wave > 1 ? "[gray] / []" + Core.bundle.format("save.wave", slot.meta.wave) : "")).color(Color.valueOf("a3977d")).ellipsis(true).growX();
             }).growX();
         }, Styles.defaultb, () -> checkPlay(() -> {
             if(slot.isSector()){
@@ -355,19 +378,62 @@ public class MenuFragment{
         }
     }
 
-    private void fadeInMenu(){
-        submenu.clearActions();
-        submenu.actions(Actions.alpha(1f, 0.15f, Interp.fade));
+    private void closeSubmenu(){
+        if(submenuTarget > 0f) UISounds.playSlide(false);
+        currentMenu = null;
+        submenuTarget = 0f;
     }
 
-    private void fadeOutMenu(){
-        //nothing to fade out
-        if(submenu.getChildren().isEmpty()){
-            return;
-        }
+    private void openSubmenu(Button button, MenuButton menu){
+        currentMenu = button;
+        UISounds.playSlide(true);
+        submenuTarget = 1f;
+        //the panel stays open when switching between submenus, only the content moves in again
+        submenuOpen = Math.min(submenuOpen, 0.72f);
+        submenu.clearChildren();
 
-        submenu.clearActions();
-        submenu.actions(Actions.alpha(1f), Actions.alpha(0f, 0.2f, Interp.fade), Actions.run(() -> submenu.clearChildren()));
+        //the first entry is on the same height as the first button of the menu
+        Element first = button.parent.getChildren().first();
+        float header = 52f, space = (submenu.getHeight() - first.getY(Align.topLeft)) / Scl.scl(1f) - header;
+        submenu.add().height(Math.max(space, 0f)).row();
+        submenu.table(t -> {
+            t.left();
+            t.add(menu.text).color(Pal.accent).fontScale(1.15f).left().padLeft(16f).row();
+            t.image(Tex.whiteui, Pal.accent).color(Color.valueOf("5a4a2c")).height(2f).growX().padTop(8f);
+        }).height(header - 10f).padBottom(10f).growX().row();
+
+        for(MenuButton b : menu.submenu){
+            if(b == null) continue;
+            Button out = submenu.button(c -> {
+                c.left().marginLeft(16f).marginRight(12f);
+                c.image(b.icon == null ? Styles.none : b.icon).scaling(Scaling.none).size(32f).padRight(16f);
+                c.table(info -> {
+                    info.left().defaults().left().growX();
+                    ink(info.add(b.text).get(), Color.white);
+                    if(b.description != null){
+                        info.row();
+                        Label label = info.add(b.description).wrap().padTop(1f).get();
+                        ink(label, Color.valueOf("a3977d"));
+                    }
+                }).growX();
+            }, Styles.menub, () -> {
+                closeSubmenu();
+                b.runnable.run();
+            }).growX().height(b.description == null ? menuHeight : 74f).padBottom(2f).get();
+            Glide.inkIcons(out);
+            submenu.row();
+        }
+    }
+
+    /** Makes a label inside a button readable on top of the highlight. */
+    private static void ink(Label label, Color base){
+        label.update(() -> {
+            Element e = label;
+            while(e != null && !(e instanceof Button)) e = e.parent;
+            boolean over = e instanceof Button b && (b.isOver() || b.isPressed());
+            label.setColor(Tmp.c1.set(label.color).lerp(over ? Glide.ink : base, Math.min(Core.graphics.getDeltaTime() * 22f, 1f)));
+        });
+        label.setColor(base);
     }
 
     private void buttons(Table t, MenuButton... buttons){
@@ -376,22 +442,12 @@ public class MenuFragment{
             Button[] out = {null};
             out[0] = t.button(b.text, b.icon, Styles.menut, () -> {
                 if(currentMenu == out[0]){
-                    currentMenu = null;
-                    fadeOutMenu();
+                    closeSubmenu();
+                }else if(b.submenu != null && b.submenu.any()){
+                    openSubmenu(out[0], b);
                 }else{
-                    if(b.submenu != null && b.submenu.any()){
-                        currentMenu = out[0];
-                        submenu.clearChildren();
-                        fadeInMenu();
-                        //correctly offset the button
-                        submenu.add().height((submenu.getHeight() - out[0].getY(Align.topLeft)) / Scl.scl(1f)).padBottom(0f);
-                        submenu.row();
-                        buttons(submenu, b.submenu.toArray());
-                    }else{
-                        currentMenu = null;
-                        fadeOutMenu();
-                        b.runnable.run();
-                    }
+                    closeSubmenu();
+                    b.runnable.run();
                 }
             }).marginLeft(16f).get();
             if(out[0] instanceof TextButton text){
@@ -405,6 +461,7 @@ public class MenuFragment{
                     }
                 }
             }
+            Glide.inkIcons(out[0]);
             out[0].update(() -> out[0].setChecked(currentMenu == out[0]));
             t.row();
         }
@@ -437,6 +494,14 @@ public class MenuFragment{
         public final Runnable runnable;
         /** Submenu shown when this button is clicked. Used instead of {@link #runnable} on desktop. */
         public final @Nullable Seq<MenuButton> submenu;
+        /** Text shown below the name in a submenu. */
+        public @Nullable String description;
+
+        /** Sets the text that is shown below the name in a submenu. */
+        public MenuButton describe(String description){
+            this.description = description;
+            return this;
+        }
 
         /** Constructs a simple menu button, which behaves the same way on desktop and mobile. */
         public MenuButton(String text, Drawable icon, Runnable runnable){

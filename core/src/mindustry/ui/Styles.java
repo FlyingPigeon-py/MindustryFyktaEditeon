@@ -28,14 +28,18 @@ public class Styles{
     public static Drawable black, black9, black8, black6, black3, black5, grayPanel, grayPanelDark, none, flatDown, flatOver, accentDrawable,
     /** Horizontal line that fades out to both sides. */
     fadeLine,
-    /** Highlight that fades out to the right, with a solid strip on the left. */
-    menuOver, menuDown,
+    /** Background of the selected entry in a menu. */
+    menuDown,
     /** Background of dialogs. Draws a panel around the ones that do not cover the entire screen. */
     dialogPanel,
     /** Background of tooltips. */
-    tooltip;
+    tooltip,
+    /** Backgrounds with a highlight that moves between buttons, see {@link Glide}. */
+    glideFlat, glideButton, glideButtonUp, glideMenu, glideMenuUp, glideMenuDown;
 
-    public static ButtonStyle defaultb, underlineb;
+    public static ButtonStyle defaultb, underlineb,
+    /** Button version of menut. */
+    menub;
 
     /** Default text button style - gray corners at 45 degrees. */
     public static TextButtonStyle defaultt,
@@ -114,29 +118,41 @@ public class Styles{
     public static void load(){
         var whiteui = (TextureRegionDrawable)Tex.whiteui;
 
-        black = whiteui.tint(0.055f, 0.06f, 0.075f, 1f);
-        black9 = whiteui.tint(0.055f, 0.06f, 0.075f, 0.93f);
-        black8 = whiteui.tint(0.055f, 0.06f, 0.075f, 0.86f);
-        black6 = whiteui.tint(0.055f, 0.06f, 0.075f, 0.66f);
-        black5 = whiteui.tint(0.055f, 0.06f, 0.075f, 0.54f);
-        black3 = whiteui.tint(0.055f, 0.06f, 0.075f, 0.36f);
+        black = whiteui.tint(0.05f, 0.044f, 0.034f, 1f);
+        black9 = whiteui.tint(0.05f, 0.044f, 0.034f, 0.93f);
+        black8 = whiteui.tint(0.05f, 0.044f, 0.034f, 0.86f);
+        black6 = whiteui.tint(0.05f, 0.044f, 0.034f, 0.66f);
+        black5 = whiteui.tint(0.05f, 0.044f, 0.034f, 0.54f);
+        black3 = whiteui.tint(0.05f, 0.044f, 0.034f, 0.36f);
         none = whiteui.tint(0f, 0f, 0f, 0f);
-        grayPanel = whiteui.tint(Color.valueOf("20232a"));
-        grayPanelDark = whiteui.tint(Color.valueOf("16181d"));
+        grayPanel = whiteui.tint(Color.valueOf("1c1912"));
+        grayPanelDark = whiteui.tint(Color.valueOf("12100b"));
         flatDown = createFlatDown();
-        flatOver = whiteui.tint(Color.valueOf("363b45"));
+        flatOver = whiteui.tint(Color.valueOf("3a3222"));
         accentDrawable = whiteui.tint(Pal.accent);
-        fadeLine = new FadeDrawable(0f, 1f, 0f, 0f);
-        menuOver = new FadeDrawable(0.16f, 0.09f, 0f, 3f);
-        menuDown = new FadeDrawable(0.38f, 0.22f, 0.03f, 4f);
+        fadeLine = new FadeDrawable(0f, 1f, 0f);
+        menuDown = whiteui.tint(Pal.accent.r, Pal.accent.g, Pal.accent.b, 0.2f);
         dialogPanel = new DialogDrawable();
         tooltip = createTooltip();
 
+        glideFlat = Glide.over(null, null, whiteui, 0.3f);
+        glideButton = Glide.over(button, buttonOver, flatAngled, 0.2f);
+        glideButtonUp = Glide.up(button, buttonOver, flatAngled, 0.2f, 0f);
+        glideMenu = Glide.over(null, null, whiteui, 1f);
+        glideMenuUp = Glide.up(null, null, whiteui, 1f, 0f);
+        glideMenuDown = Glide.down(null, null, whiteui, 1f);
+
         defaultb = new ButtonStyle(){{
             down = buttonDown;
-            up = button;
-            over = buttonOver;
+            up = glideButtonUp;
+            over = glideButton;
             disabled = buttonDisabled;
+        }};
+
+        menub = new ButtonStyle(){{
+            up = glideMenuUp;
+            over = glideMenu;
+            down = glideMenuDown;
         }};
 
         underlineb = new ButtonStyle(){{
@@ -147,13 +163,13 @@ public class Styles{
         }};
 
         defaultt = new TextButtonStyle(){{
-            over = buttonOver;
+            over = glideButton;
             disabled = buttonDisabled;
             font = Fonts.def;
             fontColor = Color.white;
             disabledFontColor = Color.gray;
             down = buttonDown;
-            up = button;
+            up = glideButtonUp;
         }};
         nonet = new TextButtonStyle(){{
             font = Fonts.outline;
@@ -163,7 +179,7 @@ public class Styles{
             up = none;
         }};
         flatt = new TextButtonStyle(){{
-            over = flatOver;
+            over = glideFlat;
             font = Fonts.def;
             fontColor = Color.white;
             disabledFontColor = Color.gray;
@@ -171,7 +187,7 @@ public class Styles{
             up = black;
         }};
         grayt = new TextButtonStyle(){{
-            over = flatOver;
+            over = glideFlat;
             font = Fonts.def;
             fontColor = Color.white;
             disabledFontColor = Color.gray;
@@ -180,7 +196,7 @@ public class Styles{
             up = grayPanel;
         }};
         logict = new TextButtonStyle(){{
-            over = flatOver;
+            over = glideFlat;
             font = Fonts.def;
             fontColor = Color.white;
             disabledFontColor = Color.gray;
@@ -198,7 +214,7 @@ public class Styles{
         cleart = new TextButtonStyle(){{
             down = flatDown;
             up = none;
-            over = flatOver;
+            over = glideFlat;
             font = Fonts.def;
             fontColor = Color.white;
             disabledFontColor = Color.gray;
@@ -209,7 +225,7 @@ public class Styles{
             checked = flatDown;
             down = flatDown;
             up = black;
-            over = flatOver;
+            over = glideFlat;
             disabled = black;
             disabledFontColor = Color.gray;
         }};
@@ -219,7 +235,7 @@ public class Styles{
             checked = accentDrawable;
             down = accentDrawable;
             up = black;
-            over = flatOver;
+            over = glideFlat;
             disabled = black;
             disabledFontColor = Color.gray;
         }};
@@ -229,19 +245,19 @@ public class Styles{
             checked = flatDown;
             down = flatDown;
             up = clear;
-            over = flatOver;
+            over = glideFlat;
             disabled = black;
             disabledFontColor = Color.gray;
         }};
         menut = new TextButtonStyle(){{
             font = Fonts.def;
-            fontColor = Color.valueOf("d5d9e0");
-            overFontColor = Color.white;
+            fontColor = Color.valueOf("ddd6c6");
+            overFontColor = checkedOverFontColor = downFontColor = Glide.ink;
             checkedFontColor = Pal.accent;
             disabledFontColor = Color.gray;
-            up = none;
-            over = menuOver;
-            down = menuDown;
+            up = glideMenuUp;
+            over = checkedOver = glideMenu;
+            down = glideMenuDown;
             checked = menuDown;
         }};
         togglet = new TextButtonStyle(){{
@@ -249,8 +265,8 @@ public class Styles{
             fontColor = Color.white;
             checked = buttonDown;
             down = buttonDown;
-            up = button;
-            over = buttonOver;
+            up = glideButtonUp;
+            over = glideButton;
             disabled = buttonDisabled;
             disabledFontColor = Color.gray;
         }};
@@ -260,7 +276,7 @@ public class Styles{
             down = flatDown;
             checked = flatDown;
             up = black6;
-            over = flatOver;
+            over = glideFlat;
             disabled = black;
             disabledFontColor = Color.gray;
         }};
@@ -270,7 +286,7 @@ public class Styles{
             checked = flatOver;
             down = flatOver;
             up = black;
-            over = flatOver;
+            over = glideFlat;
             disabled = black;
             disabledFontColor = Color.gray;
         }};
@@ -280,14 +296,14 @@ public class Styles{
             checked = flatOver;
             down = flatOver;
             up = pane;
-            over = flatOver;
+            over = glideFlat;
             disabled = black;
             disabledFontColor = Color.gray;
         }};
         defaulti = new ImageButtonStyle(){{
             down = buttonDown;
-            up = button;
-            over = buttonOver;
+            up = glideButtonUp;
+            over = glideButton;
             imageDisabledColor = Color.gray;
             imageUpColor = Color.white;
             disabled = buttonDisabled;
@@ -310,7 +326,7 @@ public class Styles{
         selecti = new ImageButtonStyle(){{
             checked = buttonSelect;
             down = buttonSelect;
-            over = flatOver;
+            over = glideFlat;
             up = none;
         }};
         logici = new ImageButtonStyle(){{
@@ -328,14 +344,14 @@ public class Styles{
             imageUpColor = Color.white;
             imageDownColor = Color.lightGray;
 
-            over = flatOver;
+            over = glideFlat;
             down = flatOver;
             up = grayPanel;
         }};
         flati = new ImageButtonStyle(){{
             down = flatOver;
             up = black;
-            over = flatOver;
+            over = glideFlat;
         }};
         squarei = new ImageButtonStyle(){{
             down = whiteui;
@@ -345,7 +361,7 @@ public class Styles{
         clearNonei = new ImageButtonStyle(){{
             down = flatDown;
             up = none;
-            over = flatOver;
+            over = glideFlat;
             disabled = none;
             imageDisabledColor = Color.gray;
             imageUpColor = Color.white;
@@ -354,10 +370,10 @@ public class Styles{
             down = flatDown;
             checked = flatDown;
             up = black;
-            over = flatOver;
+            over = glideFlat;
         }};
         grayTogglei = new ImageButtonStyle(){{
-            over = flatOver;
+            over = glideFlat;
             disabled = grayPanelDark;
             down = flatOver;
             up = grayPanel;
@@ -366,7 +382,7 @@ public class Styles{
         cleari = new ImageButtonStyle(){{
             down = flatDown;
             up = black6;
-            over = flatOver;
+            over = glideFlat;
             disabled = black6;
             imageDisabledColor = Color.lightGray;
             imageUpColor = Color.white;
@@ -375,13 +391,13 @@ public class Styles{
             down = flatDown;
             checked = flatDown;
             up = black6;
-            over = flatOver;
+            over = glideFlat;
         }};
         clearNoneTogglei = new ImageButtonStyle(){{
             down = flatDown;
             checked = flatDown;
             up = none;
-            over = flatOver;
+            over = glideFlat;
         }};
 
         defaultPane = new ScrollPaneStyle(){{
@@ -486,7 +502,7 @@ public class Styles{
         }};
 
         defaultDialog = new DialogStyle(){{
-            stageBackground = whiteui.tint(0.055f, 0.06f, 0.075f, 0.9f);
+            stageBackground = whiteui.tint(0.05f, 0.044f, 0.034f, 0.9f);
             titleFont = Fonts.def;
             background = dialogPanel;
             titleFontColor = Pal.accent;
@@ -502,7 +518,7 @@ public class Styles{
             plus = Icon.downOpen;
             minus = Icon.upOpen;
             background = black5;
-            over = flatOver;
+            over = glideFlat;
         }};
     }
 
@@ -536,13 +552,12 @@ public class Styles{
 
     /** Draws the current color with a different opacity on the left, in the middle and on the right. */
     private static class FadeDrawable extends BaseDrawable{
-        final float left, middle, right, strip;
+        final float left, middle, right;
 
-        FadeDrawable(float left, float middle, float right, float strip){
+        FadeDrawable(float left, float middle, float right){
             this.left = left;
             this.middle = middle;
             this.right = right;
-            this.strip = strip;
         }
 
         @Override
@@ -550,22 +565,10 @@ public class Styles{
             Color base = Draw.getColor();
             float r = base.r, g = base.g, b = base.b, a = base.a;
 
-            //highlights are always drawn with the accent color
-            if(strip > 0f){
-                r *= Pal.accent.r;
-                g *= Pal.accent.g;
-                b *= Pal.accent.b;
-            }
-
             float c1 = Color.toFloatBits(r, g, b, a * left), c2 = Color.toFloatBits(r, g, b, a * middle), c3 = Color.toFloatBits(r, g, b, a * right);
             float mid = x + width / 2f, end = x + width, top = y + height;
             Fill.quad(x, y, c1, x, top, c1, mid, top, c2, mid, y, c2);
             Fill.quad(mid, y, c2, mid, top, c2, end, top, c3, end, y, c3);
-
-            if(strip > 0f){
-                float w = Scl.scl(strip), c = Color.toFloatBits(r, g, b, a);
-                Fill.quad(x, y, c, x, top, c, x + w, top, c, x + w, y, c);
-            }
         }
     }
 

@@ -37,6 +37,10 @@ public class BaseDialog extends Dialog{
         });
 
         shown(() -> {
+            if(fillParent){
+                ui.hologram.opened();
+                UISounds.playOpen();
+            }
             if(shouldPause && state.isGame() && !net.active()){
                 wasPaused = state.is(State.paused);
                 state.set(State.paused);

@@ -362,7 +362,7 @@ public class SettingsMenuDialog extends BaseDialog{
     /** @return width of a single setting. */
     static float rowWidth(){
         return wide() ?
-            Math.min(Core.graphics.getWidth() / Scl.scl(1f) - 420f, 680f) :
+            Math.min(Core.graphics.getWidth() / Scl.scl(1f) - 440f, 680f) :
             Math.min(Core.graphics.getWidth() / 1.2f / Scl.scl(1f), 560f);
     }
 
@@ -381,7 +381,7 @@ public class SettingsMenuDialog extends BaseDialog{
         right.add(prefsPane).grow();
 
         if(wide()){
-            body.add(new ScrollPane(menu, Styles.smallPane)).width(320f).top().padTop(10f).padRight(20f);
+            body.add(new ScrollPane(menu, Styles.smallPane)).width(340f).top().padTop(10f).padRight(20f);
             body.add(right).width(rowWidth() + 40f).growY();
             prefs.left().margin(4f, 0f, 14f, 0f);
             right.left();
@@ -408,7 +408,7 @@ public class SettingsMenuDialog extends BaseDialog{
         }
 
         //these open a separate dialog
-        menu.image(Tex.whiteui, Color.valueOf("363b45")).size(280f, 2f).pad(6f).row();
+        menu.image(Tex.whiteui, Color.valueOf("5a4a2c")).size(280f, 2f).pad(6f).row();
         menuButton("@settings.language", Icon.chat, ui.language::show);
         if(!mobile || Core.settings.getBool("keyboard")){
             menuButton("@settings.controls", Icon.move, ui.controls::show);
@@ -432,6 +432,7 @@ public class SettingsMenuDialog extends BaseDialog{
         for(Element e : button.getChildren()){
             if(e instanceof Image image) image.setScaling(Scaling.fit);
         }
+        Glide.inkIcons(button);
         menu.row();
         return cell;
     }
@@ -651,6 +652,8 @@ public class SettingsMenuDialog extends BaseDialog{
         });
 
         graphics.sectionPref("interface");
+        graphics.sliderPref("hologram", mobile ? 0 : 100, 0, 150, 10, i -> i == 0 ? Core.bundle.get("off") : i + "%");
+        graphics.checkPref("hologlitch", true);
         if(!mobile){
             graphics.checkPref("coreitems", true);
         }
@@ -956,7 +959,7 @@ public class SettingsMenuDialog extends BaseDialog{
                 table.table(t -> {
                     t.left();
                     t.add(title).color(Pal.accent).left();
-                    t.image().color(Color.valueOf("363b45")).height(2f).growX().padLeft(12f);
+                    t.image().color(Color.valueOf("5a4a2c")).height(2f).growX().padLeft(12f);
                 }).growX().padTop(table.getChildren().isEmpty() ? 4f : 20f).padBottom(4f).row();
             }
         }
