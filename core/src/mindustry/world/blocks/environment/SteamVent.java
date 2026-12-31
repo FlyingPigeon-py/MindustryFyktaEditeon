@@ -58,6 +58,18 @@ public class SteamVent extends Floor{
     }
 
     @Override
+    public Floor terrainFloor(){
+        return parent instanceof Floor floor ? floor : this;
+    }
+
+    @Override
+    public void drawTerrainTop(Tile tile){
+        if(checkAdjacent(tile)){
+            Draw.rect(variantRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, variantRegions.length - 1))], tile.worldx() - tilesize, tile.worldy() - tilesize);
+        }
+    }
+
+    @Override
     public boolean updateRender(Tile tile){
         return checkAdjacent(tile);
     }

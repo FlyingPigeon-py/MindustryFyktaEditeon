@@ -16,6 +16,10 @@ import static mindustry.Vars.*;
 public class StaticWall extends Prop{
     public @Load("@-large") TextureRegion large;
     public TextureRegion[][] split;
+    /** Parts of a large texture that replaces the variants of this wall; see {@link TerrainRenderer}. */
+    public @Nullable TextureRegion[][] terrain;
+    /** Plants on top of the large texture. */
+    public @Nullable TextureRegion[] crowns;
     /** If true, this wall uses autotiling; variants are not supported. See https://github.com/GglLfr/tile-gen*/
     public boolean autotile;
     /** If >1, the middle region of the autotile has random variants. */
@@ -38,7 +42,9 @@ public class StaticWall extends Prop{
 
     @Override
     public void drawBase(Tile tile){
-        if(autotile){
+        if(terrain != null && TerrainRenderer.active()){
+            if(!TerrainRenderer.caching()) Draw.rect(terrain[tile.x % terrain.length][tile.y % terrain.length], tile.worldx(), tile.worldy(), tilesize, tilesize);
+        }else if(autotile){
             int bits = 0;
 
             for(int i = 0; i < 8; i++){
@@ -83,6 +89,8 @@ public class StaticWall extends Prop{
     @Override
     public void load(){
         super.load();
+        if(!autotile) terrain = TerrainRenderer.load(name, TerrainRenderer.wallTiles);
+        if(terrain != null) crowns = TerrainRenderer.loadCrowns(name);
         int size = large.width / 2;
         split = large.split(size, size);
         if(split != null){

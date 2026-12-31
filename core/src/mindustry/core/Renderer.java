@@ -34,6 +34,8 @@ public class Renderer implements ApplicationListener{
     public final OverlayRenderer overlays = new OverlayRenderer();
     public final LightRenderer lights = new LightRenderer();
     public final EnhancedRenderer enhanced = new EnhancedRenderer();
+    public final Wildlife wildlife = new Wildlife();
+    public final Flyby flyby = new Flyby();
     public final Pixelator pixelator = new Pixelator();
     public PlanetRenderer planets;
 
@@ -442,6 +444,8 @@ public class Renderer implements ApplicationListener{
 
         Events.fire(Trigger.drawOver);
         blocks.drawBlocks();
+        wildlife.draw();
+        flyby.draw();
 
         Groups.draw.draw(Drawc::draw);
 

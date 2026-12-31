@@ -2,10 +2,13 @@ package mindustry.world.blocks.environment;
 
 import arc.graphics.g2d.*;
 import arc.math.*;
+import arc.math.geom.*;
 import arc.util.*;
 import mindustry.annotations.Annotations.*;
 import mindustry.graphics.*;
 import mindustry.world.*;
+
+import static mindustry.Vars.*;
 
 public class TreeBlock extends Block{
     public float shadowOffset = -4f;
@@ -34,12 +37,15 @@ public class TreeBlock extends Block{
             Draw.rect(shad, tile.worldx() + shadowOffset, tile.worldy() + shadowOffset, rot);
         }
 
+        Vec2 push = renderer.flyby.push(x, y).scl(2.6f);
+        float px = push.x, py = push.y;
+
         TextureRegion reg = variants == 0 ? region : variantRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, variantRegions.length - 1))];
         
         Draw.z(Layer.power + 1);
         Draw.rectv(reg, x, y, w, h, rot, vec -> vec.add(
-        Mathf.sin(vec.y*3 + Time.time, scl, mag) + Mathf.sin(vec.x*3 - Time.time, 70, 0.8f),
-        Mathf.cos(vec.x*3 + Time.time + 8, scl + 6f, mag * 1.1f) + Mathf.sin(vec.y*3 - Time.time, 50, 0.2f)
+        Mathf.sin(vec.y*3 + Time.time, scl, mag) + Mathf.sin(vec.x*3 - Time.time, 70, 0.8f) + px,
+        Mathf.cos(vec.x*3 + Time.time + 8, scl + 6f, mag * 1.1f) + Mathf.sin(vec.y*3 - Time.time, 50, 0.2f) + py
         ));
     }
 

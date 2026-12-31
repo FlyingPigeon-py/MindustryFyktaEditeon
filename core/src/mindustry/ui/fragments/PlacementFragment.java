@@ -277,6 +277,13 @@ public class PlacementFragment{
         return false;
     }
 
+    /** @return whether the mouse is over the block menu. */
+    public boolean hasMouse(){
+        if(toggler == null || Core.scene == null) return false;
+        Element e = Core.scene.hit(Core.input.mouseX(), Core.input.mouseY(), true);
+        return e != null && e.isDescendantOf(toggler);
+    }
+
     public void build(Group parent){
         parent.fill(full -> {
             toggler = full;

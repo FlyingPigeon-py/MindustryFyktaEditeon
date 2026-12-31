@@ -99,7 +99,7 @@ void main(){
         float l = luma(graded);
         //cool shadows and warm highlights
         graded *= mix(vec3(0.94, 0.985, 1.07), vec3(1.035, 1.005, 0.955), smoothstep(0.05, 0.7, l));
-        graded = mix(vec3(luma(graded)), graded, 1.14);
+        graded = mix(vec3(luma(graded)), graded, 1.03);
         graded = clamp(graded, 0.0, 1.0);
         graded = mix(graded, graded * graded * (3.0 - 2.0 * graded), 0.22);
 

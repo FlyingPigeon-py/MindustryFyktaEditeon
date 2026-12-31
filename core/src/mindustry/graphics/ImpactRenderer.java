@@ -42,6 +42,8 @@ public class ImpactRenderer{
     private float flash, amount = 1f, scorchBudget;
     /** Rises with every explosion and decays quickly. Dims further ones, so that long battles stay readable instead of turning white. */
     private float intensity;
+    /** Same, for blocks that get built or removed. */
+    private float buildLoad;
     private TextureRegion soft;
     private TextureRegion[] smokes;
     /** Copies of common sprites on the same texture as the smoke, so that all particles can be drawn in one batch. */
@@ -60,7 +62,7 @@ public class ImpactRenderer{
             seq.clear();
         }
         Arrays.fill(recent, 0f);
-        flash = intensity = 0f;
+        flash = intensity = buildLoad = 0f;
     }
 
     /** @return the renderer if impacts at this position should be shown, or null. */
@@ -324,6 +326,73 @@ public class ImpactRenderer{
         }
     }
 
+    /** A part gets attached to a block, or removed from it. */
+    void weld(float x, float y, float size, Color color){
+        if(!Mathf.chance(1f / (1f + buildLoad * 0.12f))) return;
+        fineSparks(x, y, 0f, 180f, count(1.8f), 0.75f, color);
+        flare(x, y, size * 2f, 6f, color, 0.28f);
+        if(Mathf.chance(0.5f)) light(x, y, 16f + size * 2f, 9f, color, 0.22f);
+    }
+
+    /** A spark falls off a hot part. */
+    void drop(float x, float y, Color color){
+        if(count(1f / (1f + buildLoad * 0.1f)) == 0) return;
+        var p = add(ember, x, y, Mathf.random(12f, 26f), color);
+        if(p != null) p.motion(Mathf.range(0.14f), Mathf.range(0.14f), 0.97f).size(Mathf.random(0.4f, 0.8f), 0.15f);
+    }
+
+    /** A block is complete. */
+    void built(float x, float y, float size){
+        float scale = 1f / (1f + buildLoad * 0.12f), half = size / 2f;
+        buildLoad += 1f;
+
+        light(x, y, 16f + size * 1.7f, 16f + size * 0.2f, Pal.accent, 0.38f * scale);
+        for(int i = count((2f + size * 0.55f) * scale); i > 0; i--){
+            float a = Mathf.random(3) * 90f, side = Mathf.range(half);
+            fineSparks(x + Angles.trnsx(a, half, side), y + Angles.trnsy(a, half, side), a, 35f, 1, 0.8f + size * 0.02f, Pal.accent);
+        }
+        dust(x, y, size, scale);
+        if(size >= 24f) wave(x, y, size * 1.5f, 14f + size * 0.2f, Math.min(size * 0.025f, 1.4f) * scale);
+    }
+
+    /** A block was taken apart. */
+    void dismantled(float x, float y, float size, Color color){
+        float scale = 1f / (1f + buildLoad * 0.12f);
+        buildLoad += 1f;
+
+        light(x, y, 12f + size * 1.3f, 14f, Pal.remove, 0.28f * scale);
+        dust(x, y, size, scale * 1.4f);
+        for(int i = count((1.5f + size * 0.22f) * scale); i > 0; i--){
+            float a = Mathf.random(360f), s = Mathf.random(0.2f, 0.75f);
+            var p = add(debris, x + Mathf.range(size * 0.35f), y + Mathf.range(size * 0.35f), Mathf.random(20f, 38f), color);
+            if(p == null) return;
+            p.motion(Angles.trnsx(a, s), Angles.trnsy(a, s), 0.97f).size(Mathf.random(0.9f, 1.9f), 0.8f);
+            p.spin = Mathf.range(12f);
+            p.lift = Mathf.random(3f, 8f);
+        }
+    }
+
+    /** Small sparks, as opposed to the ones of bullets. */
+    private void fineSparks(float x, float y, float rotation, float cone, int count, float speed, Color color){
+        for(int i = 0; i < count; i++){
+            float a = rotation + Mathf.range(cone), s = speed * Mathf.random(0.4f, 1.3f);
+            var p = add(spark, x, y, Mathf.random(8f, 20f), color);
+            if(p == null) return;
+            p.motion(Angles.trnsx(a, s), Angles.trnsy(a, s), 0.93f).size(Mathf.random(0.35f, 0.7f), 0.15f);
+        }
+    }
+
+    /** Dust that gets pushed away from the edges of a block. */
+    private void dust(float x, float y, float size, float scale){
+        Tile tile = world.tileWorld(x, y);
+        if(tile == null || !tile.floor().hasSurface()) return;
+        Color ground = tmp2.set(tile.getFloorColor()).lerp(Color.lightGray, 0.35f);
+        for(int i = count((1f + size * 0.22f) * scale); i > 0; i--){
+            float a = Mathf.random(3) * 90f, side = Mathf.range(size / 2f), s = Mathf.random(0.15f, 0.45f);
+            puff(x + Angles.trnsx(a, size / 2f, side), y + Angles.trnsy(a, size / 2f, side), Angles.trnsx(a, s), Angles.trnsy(a, s), 2.5f + size * 0.06f, 6f + size * 0.2f, Mathf.random(24f, 44f), ground, 0.26f);
+        }
+    }
+
     //endregion
     //region emitters
 
@@ -406,6 +475,7 @@ public class ImpactRenderer{
         float delta = Time.delta;
         flash = flash < 0.01f ? 0f : Mathf.lerpDelta(flash, 0f, 0.13f);
         intensity = Mathf.lerpDelta(intensity, 0f, 0.022f);
+        buildLoad = Mathf.lerpDelta(buildLoad, 0f, 0.05f);
         scorchBudget = Math.min(scorchBudget + delta / 40f, 3f);
 
         for(int i = particles.size - 1; i >= 0; i--){

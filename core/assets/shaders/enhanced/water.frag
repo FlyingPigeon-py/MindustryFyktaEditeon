@@ -27,22 +27,19 @@ void main(){
     vec2 slope = vec2(waves(coords + vec2(4.0, 0.0), t) - h, waves(coords + vec2(0.0, 4.0), t) - h);
 
     //bend the floor below the surface, but never sample past the shore
-    vec2 ruv = v_texCoords + slope * 26.0 / u_resolution;
+    vec2 ruv = v_texCoords + slope * 14.0 / u_resolution;
     vec4 bent = texture2D(u_texture, ruv);
-    vec3 color = (bent.a > 0.95 ? bent.rgb : orig.rgb) * vec3(0.86, 0.94, 1.06);
+    vec3 color = (bent.a > 0.95 ? bent.rgb : orig.rgb) * vec3(0.92, 0.96, 1.0);
 
-    //broad swell
-    color *= 0.86 + h * 0.3;
+    //broad swell in three flat tones
+    color *= 0.95 + smoothstep(0.455, 0.470, h) * 0.05 + smoothstep(0.545, 0.560, h) * 0.06;
 
-    //thin bright web of focused light
-    float c1 = texture2D(u_noise, coords / 300.0 + slope * 0.2 + vec2(-t * 1.6, t * 1.3)).r;
-    float c2 = texture2D(u_noise, coords / 300.0 + slope * 0.2 + vec2(t * 1.4, -t * 1.7) + 0.37).r;
-    float web = 1.0 - smoothstep(0.0, 0.035, abs(c1 - c2));
-    color += color * web * 0.30;
-
-    //sun glints on the steep side of waves
-    float glint = smoothstep(0.050, 0.120, dot(slope, vec2(0.68, 0.73)));
-    color += vec3(0.75, 0.9, 1.0) * glint * 0.22;
+    //short soft lines that drift with the waves, with calm water between them
+    float c1 = texture2D(u_noise, coords / 520.0 + slope * 0.1 + vec2(-t * 1.0, t * 0.8)).r;
+    float c2 = texture2D(u_noise, coords / 520.0 + slope * 0.1 + vec2(t * 0.9, -t * 1.1) + 0.37).r;
+    float part = smoothstep(0.46, 0.60, texture2D(u_noise, coords / 460.0 + vec2(t * 0.7, 0.21)).g);
+    float web = (1.0 - smoothstep(0.010, 0.018, abs(c1 - c2) + (1.0 - part) * 0.02));
+    color += color * web * 0.26;
 
     //foam where the water meets land
     vec2 e = vec2(2.6) / u_resolution;

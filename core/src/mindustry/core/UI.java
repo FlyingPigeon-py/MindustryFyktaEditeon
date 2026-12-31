@@ -156,7 +156,8 @@ public class UI implements ApplicationListener, Loadable{
         UISounds.load();
         ClickListener.clicked = () -> {
             Sounds.uiButton.play();
-            hologram.click();
+            //blocks get selected all the time, so this would only be a distraction there
+            if(!hudfrag.blockfrag.hasMouse()) hologram.click();
         };
 
         drillCursor = Core.graphics.newCursor("drill", Fonts.cursorScale());

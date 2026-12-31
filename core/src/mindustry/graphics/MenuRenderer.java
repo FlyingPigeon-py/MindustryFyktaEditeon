@@ -25,7 +25,9 @@ public class MenuRenderer implements Disposable{
     private Camera camera = new Camera();
     private Mat mat = new Mat();
     private FrameBuffer shadows;
-    private CacheBatch batch;
+    /** Only one of these is used, depending on whether detailed terrain is enabled. */
+    private @Nullable CacheBatch batch;
+    private @Nullable FloorRenderer floors;
     private float time = 0f;
     private float flyerRot = 45f;
     private int flyers = Mathf.chance(0.2) ? Mathf.random(35) : Mathf.random(15);
@@ -183,6 +185,14 @@ public class MenuRenderer implements Disposable{
         Draw.color();
         shadows.end();
 
+        TerrainRenderer.updateActive();
+
+        if(TerrainRenderer.active()){
+            floors = new FloorRenderer(false);
+            floors.reload(false);
+            return;
+        }
+
         Batch prev = Core.batch;
 
         Core.batch = batch = new CacheBatch(new SpriteCache(width * height * 6, false));
@@ -222,18 +232,32 @@ public class MenuRenderer implements Disposable{
         mat.set(Draw.proj());
         Draw.flush();
         Draw.proj(camera);
-        batch.setProjection(camera.mat);
-        batch.beginDraw();
-        batch.drawCache(cacheFloor);
-        batch.endDraw();
+        Camera last = Core.camera;
+        if(floors != null){
+            Core.camera = camera;
+            floors.drawFloor(false, false);
+            Core.camera = last;
+        }else{
+            batch.setProjection(camera.mat);
+            batch.beginDraw();
+            batch.drawCache(cacheFloor);
+            batch.endDraw();
+        }
         Draw.color();
         Draw.rect(Draw.wrap(shadows.getTexture()),
         width * tilesize / 2f - 4f, height * tilesize / 2f - 4f,
         width * tilesize, -height * tilesize);
         Draw.flush();
-        batch.beginDraw();
-        batch.drawCache(cacheWall);
-        batch.endDraw();
+        if(floors != null){
+            Core.camera = camera;
+            floors.beginDraw();
+            floors.drawLayer(CacheLayer.walls);
+            Core.camera = last;
+        }else{
+            batch.beginDraw();
+            batch.drawCache(cacheWall);
+            batch.endDraw();
+        }
 
         drawFlyers();
 
@@ -276,7 +300,8 @@ public class MenuRenderer implements Disposable{
 
     @Override
     public void dispose(){
-        batch.dispose();
+        if(batch != null) batch.dispose();
+        if(floors != null) floors.dispose();
         shadows.dispose();
     }
 }

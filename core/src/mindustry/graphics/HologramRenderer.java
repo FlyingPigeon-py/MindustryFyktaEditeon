@@ -34,6 +34,18 @@ public class HologramRenderer implements Disposable{
     private int waveIndex;
     private float time, burst, flash, menu, strength, nextGlitch = 5f;
 
+    /** If true, this is displayed before the interface is loaded. */
+    private final boolean startup;
+
+    public HologramRenderer(){
+        this(false);
+    }
+
+    public HologramRenderer(boolean startup){
+        this.startup = startup;
+        if(startup) menu = strength = 1f;
+    }
+
     /** Causes interference. The value should be between 0 and 1. */
     public void glitch(float amount){
         if(Core.settings.getBool("hologlitch")) burst = Math.max(burst, Math.min(amount, 1f));
@@ -53,8 +65,13 @@ public class HologramRenderer implements Disposable{
         glitch(0.1f);
     }
 
+    /** Turns the display on. */
+    public void flash(){
+        if(Core.settings.getBool("hologlitch", true)) flash = 1f;
+    }
+
     public void opened(){
-        if(Core.settings.getBool("hologlitch")) flash = 1f;
+        flash();
         glitch(0.75f);
     }
 
@@ -78,6 +95,8 @@ public class HologramRenderer implements Disposable{
             waves[i * 4 + 2] += delta / waveDuration;
             if(waves[i * 4 + 2] >= 1f) waves[i * 4 + 3] = 0f;
         }
+
+        if(startup) return;
 
         boolean covered = state.isMenu();
         for(Element e : Core.scene.root.getChildren()){

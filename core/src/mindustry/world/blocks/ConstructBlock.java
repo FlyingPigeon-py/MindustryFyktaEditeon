@@ -61,7 +61,7 @@ public class ConstructBlock extends Block{
 
         Team team = tile.team();
         if(!headless && fogControl.isVisibleTile(Vars.player.team(), tile.x, tile.y)){
-            block.breakEffect.at(tile.drawx(), tile.drawy(), block.size, block.mapColor);
+            if(!BuildRenderer.broken(tile, block, builder)) block.breakEffect.at(tile.drawx(), tile.drawy(), block.size, block.mapColor);
             if(shouldPlay()) block.breakSound.at(tile, block.breakPitchChange ? calcPitch(false) : 1f);
         }
         Events.fire(new BlockBuildEndEvent(tile, builder, team, true, null));
@@ -74,6 +74,7 @@ public class ConstructBlock extends Block{
 
         float healthf = tile.build == null ? 1f : tile.build.healthf();
         Seq<Building> prev = tile.build instanceof ConstructBuild co ? co.prevBuild : null;
+        BuildRenderer.Assembly assembly = tile.build instanceof ConstructBuild co ? co.assembly : null;
 
         if(block instanceof OverlayFloor overlay){
             tile.setOverlay(overlay);
@@ -111,7 +112,7 @@ public class ConstructBlock extends Block{
         }
 
         if(fogControl.isVisibleTile(team, tile.x, tile.y)){
-            block.placeEffect.at(tile.drawx(), tile.drawy(), block.size);
+            if(!BuildRenderer.placed(tile, block, builder, assembly)) block.placeEffect.at(tile.drawx(), tile.drawy(), block.size);
             if(shouldPlay()) block.placeSound.at(tile, block.placePitchChange ? calcPitch(true) : 1f);
         }
 
@@ -174,6 +175,11 @@ public class ConstructBlock extends Block{
         public @Nullable Unit lastBuilder;
         public boolean wasConstructing, activeDeconstruct;
         public float constructColor;
+
+        /** State of the building animation, only used by {@link BuildRenderer}. */
+        public transient @Nullable BuildRenderer.Assembly assembly;
+        /** The last unit that worked on this, including ones that are not players. */
+        public transient @Nullable Unit visualBuilder;
 
         private @Nullable float[] accumulator;
         private @Nullable float[] totalAccumulator;
@@ -256,6 +262,8 @@ public class ConstructBlock extends Block{
                 Draw.rect(previous.fullIcon, x, y, previous.rotate ? rotdeg() : 0);
             }
 
+            if(BuildRenderer.draw(this)) return;
+
             Draw.draw(Layer.blockBuilding, () -> {
                 Draw.color(Pal.accent, Pal.remove, constructColor);
                 boolean noOverrides = current.regionRotated1 == -1 && current.regionRotated2 == -1;
@@ -280,6 +288,7 @@ public class ConstructBlock extends Block{
 
             wasConstructing = true;
             activeDeconstruct = false;
+            visualBuilder = builder;
 
             if(builder.isPlayer()){
                 lastBuilder = builder;
@@ -343,6 +352,7 @@ public class ConstructBlock extends Block{
 
             wasConstructing = false;
             activeDeconstruct = true;
+            visualBuilder = builder;
             float deconstructMultiplier = state.rules.deconstructRefundMultiplier;
 
             if(builder.isPlayer()){

@@ -11,7 +11,7 @@ public class CacheLayer{
     public static CacheLayer
 
     water, mud, cryofluid, tar, slag, arkycite,
-    space, normal, walls;
+    space, normal, details, walls, canopy;
 
     public static CacheLayer[] all = {};
 
@@ -68,7 +68,9 @@ public class CacheLayer{
             cryofluid = new ShaderLayer(Shaders.cryofluid),
             space = new ShaderLayer(Shaders.space, false),
             normal = new CacheLayer(),
-            walls = new CacheLayer()
+            details = new CacheLayer(),
+            walls = new CacheLayer(),
+            canopy = new CacheLayer()
         );
     }
 

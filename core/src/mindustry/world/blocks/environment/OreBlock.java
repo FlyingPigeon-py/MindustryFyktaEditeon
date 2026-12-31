@@ -3,6 +3,9 @@ package mindustry.world.blocks.environment;
 import arc.*;
 import arc.graphics.*;
 import arc.graphics.g2d.*;
+import arc.math.*;
+import arc.math.geom.*;
+import arc.util.*;
 import mindustry.annotations.Annotations.*;
 import mindustry.graphics.*;
 import mindustry.graphics.MultiPacker.*;
@@ -13,6 +16,8 @@ import static mindustry.Vars.*;
 
 /**An overlay ore for a specific item type.*/
 public class OreBlock extends OverlayFloor{
+    /** Large sprites, from the edges of a vein to its center; null if there are none. */
+    protected @Nullable TextureRegion[] veins;
 
     public OreBlock(String name, Item ore){
         super(name);
@@ -25,6 +30,35 @@ public class OreBlock extends OverlayFloor{
 
     public OreBlock(Item ore){
         this("ore-" + ore.name, ore);
+    }
+
+    @Override
+    public void load(){
+        super.load();
+
+        veins = null;
+        if(!headless && Core.atlas.has(name + "-vein11")){
+            veins = new TextureRegion[11];
+            for(int i = 0; i < veins.length; i++) veins[i] = Core.atlas.find(name + "-vein" + (i + 1));
+        }
+    }
+
+    @Override
+    public void drawBase(Tile tile){
+        if(veins == null || !TerrainRenderer.active()){
+            super.drawBase(tile);
+            return;
+        }
+
+        int same = 0;
+        for(int i = 0; i < 8; i++){
+            Tile other = world.tile(tile.x + Geometry.d8[i].x, tile.y + Geometry.d8[i].y);
+            if(other != null && other.overlay() == this) same++;
+        }
+
+        //veins are richer towards their center
+        int start = same <= 3 ? 0 : same <= 6 ? 3 : 7, count = same <= 3 ? 3 : 4;
+        Draw.rect(veins[start + Mathf.randomSeed(tile.pos(), 0, count - 1)], tile.worldx() + Mathf.randomSeedRange(tile.pos() + 1, 1f), tile.worldy() + Mathf.randomSeedRange(tile.pos() + 2, 1f));
     }
 
     /** For mod use only!*/

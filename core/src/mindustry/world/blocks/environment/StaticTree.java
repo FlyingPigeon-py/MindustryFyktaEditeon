@@ -3,6 +3,7 @@ package mindustry.world.blocks.environment;
 import arc.graphics.g2d.*;
 import arc.math.*;
 import arc.util.*;
+import mindustry.graphics.*;
 import mindustry.world.*;
 
 import static mindustry.Vars.*;
@@ -16,6 +17,11 @@ public class StaticTree extends StaticWall{
 
     @Override
     public void drawBase(Tile tile){
+        if(terrain != null && TerrainRenderer.active()){
+            super.drawBase(tile);
+            return;
+        }
+
         TextureRegion reg = variants > 0 ? variantRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, variantRegions.length - 1))] : region;
 
         TextureRegion r = Tmp.tr1;

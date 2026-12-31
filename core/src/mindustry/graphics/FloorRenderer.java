@@ -13,6 +13,8 @@ import mindustry.game.EventType.*;
 import mindustry.world.*;
 import mindustry.world.blocks.environment.*;
 
+import java.util.*;
+
 import static mindustry.Vars.*;
 
 /**
@@ -29,16 +31,20 @@ import static mindustry.Vars.*;
  * 3. bind each mesh individually, draw it
  *
  * */
-public class FloorRenderer{
+public class FloorRenderer implements Disposable{
     public static boolean growSprites = true;
 
-    private static final VertexAttribute[] attributes = {VertexAttribute.packedPosition, VertexAttribute.color, VertexAttribute.packedTexCoords};
+    private static final VertexAttribute[] attributes = {VertexAttribute.packedPosition, VertexAttribute.color, new VertexAttribute(4, Gl.unsignedByte, true, "a_data"), VertexAttribute.packedTexCoords};
     private static final int
         chunksize = 30, //todo 32?
         chunkunits = chunksize * tilesize,
-        vertexSize = 1 + 1 + 1,
+        vertexSize = 1 + 1 + 1 + 1,
         spriteSize = vertexSize * 4,
-        maxSprites = chunksize * chunksize * 9;
+        maxSprites = chunksize * chunksize * 9,
+        //limit of the shared indices
+        maxMeshSprites = 16383;
+    /** Terrain data of regular sprites, which get drawn without any changes. */
+    private static final float plainData = TerrainRenderer.data(1f, TerrainRenderer.plain, 0f);
     private static final float packPad = tilesize * 8f;
     private static final float pad = tilesize/2f;
     //if true, chunks are rendered on-demand; this causes small lag spikes and is generally not needed for most maps
@@ -48,6 +54,7 @@ public class FloorRenderer{
     private int vidx;
     private FloorRenderBatch batch = new FloorRenderBatch();
     private Shader shader;
+    private TerrainRenderer terrain = new TerrainRenderer(this);
     private Mat combinedMat = new Mat();
     private Texture texture;
     private TextureRegion error;
@@ -68,34 +75,12 @@ public class FloorRenderer{
     );
 
     public FloorRenderer(){
-        shader = new Shader(
-        """
-        attribute vec4 a_position;
-        attribute vec4 a_color;
-        attribute vec2 a_texCoord0;
-        
-        uniform mat4 u_projectionViewMatrix;
-        varying vec4 v_color;
-        varying vec2 v_texCoords;
+        this(true);
+    }
 
-        void main(){
-           v_color = a_color;
-           v_color.a = v_color.a * (255.0/254.0);
-           v_texCoords = a_texCoord0;
-           gl_Position =  u_projectionViewMatrix * a_position;
-        }
-        """,
-        """
-        varying lowp vec4 v_color;
-        varying highp vec2 v_texCoords;
-        uniform highp sampler2D u_texture;
-
-        void main(){
-          gl_FragColor = v_color * texture2D(u_texture, v_texCoords);
-        }
-        """);
-
-        Events.on(WorldLoadEvent.class, event -> reload());
+    /** @param events whether to draw every world that gets loaded. If false, this has to be reloaded manually. */
+    FloorRenderer(boolean events){
+        if(events) Events.on(WorldLoadEvent.class, event -> reload());
     }
 
     public float[] getVertexBuffer(){
@@ -156,7 +141,7 @@ public class FloorRenderer{
 
                 //loop through all layers, and add layer index if it exists
                 for(int i = 0; i < layers; i++){
-                    if(i < chunk.length && chunk[i] != null && i != CacheLayer.walls.id && chunk[i].bounds.overlaps(bounds)){
+                    if(i < chunk.length && chunk[i] != null && i != CacheLayer.walls.id && i != CacheLayer.canopy.id && chunk[i].bounds.overlaps(bounds)){
                         drawnLayerSet.add(i);
                     }
                 }
@@ -190,9 +175,8 @@ public class FloorRenderer{
 
         Draw.flush();
 
-        shader.bind();
         //coordinates of geometry are normalized to [0, 1] based on map size (normWidth/normHeight), so the matrix needs to be updated accordingly
-        shader.setUniformMatrix4("u_projectionViewMatrix", combinedMat.set(Core.camera.mat).translate(-packPad, -packPad).scale(packWidth, packHeight));
+        shader = terrain.bind(combinedMat.set(Core.camera.mat).translate(-packPad, -packPad).scale(packWidth, packHeight), packWidth, packHeight, packPad);
 
         //only ever use the base environment texture
         texture.bind(0);
@@ -210,6 +194,7 @@ public class FloorRenderer{
         }
 
         Camera camera = Core.camera;
+        float pad = layer == CacheLayer.canopy ? TerrainRenderer.crownReach : FloorRenderer.pad;
 
         int
             minx = Math.max((int)((camera.position.x - camera.width/2f - pad) / chunkunits), 0),
@@ -259,6 +244,9 @@ public class FloorRenderer{
         }
 
         layer.end();
+
+        //trees are a part of the walls, but reach into other chunks
+        if(layer == CacheLayer.walls) drawLayer(CacheLayer.canopy, false);
     }
 
     private void cacheChunk(int cx, int cy, boolean ignoreWalls){
@@ -271,10 +259,12 @@ public class FloorRenderer{
 
                 if(wall){
                     used.add(tile.block().cacheLayer);
+                    if(TerrainRenderer.active() && tile.block() instanceof StaticWall w && w.crowns != null) used.add(CacheLayer.canopy);
                 }
 
                 if(!wall || world.isAccessible(tilex, tiley)){
                     used.add(tile.floor().cacheLayer);
+                    if(TerrainRenderer.active()) used.add(CacheLayer.details);
                 }
             }
         }
@@ -304,7 +294,33 @@ public class FloorRenderer{
 
         try{
             if(layer == CacheLayer.walls) growSprites = true;
+            TerrainRenderer.caching = TerrainRenderer.active();
             Core.batch = batch;
+
+            boolean organic = TerrainRenderer.active();
+
+            if(layer == CacheLayer.canopy){
+                //larger trees are above smaller ones
+                for(int tier = 0; tier < TerrainRenderer.crownTiers; tier++){
+                    for(int tilex = cx * chunksize; tilex < (cx + 1) * chunksize; tilex++){
+                        for(int tiley = cy * chunksize; tiley < (cy + 1) * chunksize; tiley++){
+                            Tile tile = world.tile(tilex, tiley);
+                            if(tile != null && !(tile.isDarkened() && tile.data >= 5)) terrain.drawCrown(tile, tier);
+                        }
+                    }
+                }
+                return createMesh(cx, cy, TerrainRenderer.crownReach);
+            }
+
+            //large walls reach into neighboring tiles, so they have to be below everything else
+            if(organic && layer == CacheLayer.walls){
+                for(int tilex = cx * chunksize; tilex < (cx + 1) * chunksize; tilex++){
+                    for(int tiley = cy * chunksize; tiley < (cy + 1) * chunksize; tiley++){
+                        Tile tile = world.tile(tilex, tiley);
+                        if(tile != null && !(tile.isDarkened() && tile.data >= 5)) terrain.drawWall(tile);
+                    }
+                }
+            }
 
             for(int tilex = cx * chunksize; tilex < (cx + 1) * chunksize; tilex++){
                 for(int tiley = cy * chunksize; tiley < (cy + 1) * chunksize; tiley++){
@@ -317,9 +333,18 @@ public class FloorRenderer{
                         floor = tile.floor();
                     }
 
-                    if(tile.block().cacheLayer == layer && layer == CacheLayer.walls && !(tile.isDarkened() && tile.data >= 5)){
+                    boolean visible = ignoreWalls || world.isAccessible(tile.x, tile.y) || tile.block().cacheLayer != CacheLayer.walls || !tile.block().fillsTile;
+
+                    if(layer == CacheLayer.details){
+                        if(visible) terrain.drawDetails(tile);
+                    }else if(tile.block().cacheLayer == layer && layer == CacheLayer.walls && !(tile.isDarkened() && tile.data >= 5)){
                         tile.block().drawBase(tile);
-                    }else if(floor.cacheLayer == layer && (ignoreWalls || world.isAccessible(tile.x, tile.y) || tile.block().cacheLayer != CacheLayer.walls || !tile.block().fillsTile)){
+                    }else if(organic && layer != CacheLayer.walls){
+                        if(visible){
+                            terrain.drawFloor(tile, layer);
+                            terrain.drawSunken(tile, layer);
+                        }
+                    }else if(floor.cacheLayer == layer && visible){
                         floor.drawBase(tile);
                     }else if(floor.cacheLayer != layer && layer != CacheLayer.walls){
                         floor.drawNonLayer(tile, layer);
@@ -329,12 +354,18 @@ public class FloorRenderer{
         }finally{
             Core.batch = current;
             growSprites = false;
+            TerrainRenderer.caching = false;
         }
 
+        return createMesh(cx, cy, tilesize/2f);
+    }
+
+    /** @param reach how far sprites can extend beyond the chunk */
+    private ChunkMesh createMesh(int cx, int cy, float reach){
         int floats = vidx;
         ChunkMesh mesh = new ChunkMesh(true, floats / vertexSize, 0, attributes,
-            cx * tilesize * chunksize - tilesize/2f, cy * tilesize * chunksize - tilesize/2f,
-            (cx+1) * tilesize * chunksize + tilesize/2f, (cy+1) * tilesize * chunksize + tilesize/2f);
+            cx * tilesize * chunksize - reach, cy * tilesize * chunksize - reach,
+            (cx+1) * tilesize * chunksize + reach, (cy+1) * tilesize * chunksize + reach);
 
         mesh.setVertices(vertices, 0, vidx);
         //all indices are shared and identical
@@ -347,19 +378,26 @@ public class FloorRenderer{
         reload(false);
     }
 
+    /** Adds a single vertex. Has to be called four times for each sprite. */
+    void vertex(float x, float y, float color, float data, float u, float v){
+        if(!reserve(vertexSize)) return;
+        vertices[vidx++] = batch.pack(x, y);
+        vertices[vidx++] = color;
+        vertices[vidx++] = data;
+        vertices[vidx++] = Pack.packUv(u, v);
+    }
+
+    /** @return whether there is space for more vertices. */
+    private boolean reserve(int amount){
+        if(vidx + amount > maxMeshSprites * spriteSize) return false;
+        if(vidx + amount > vertices.length) vertices = Arrays.copyOf(vertices, Math.min(vertices.length * 2, maxMeshSprites * spriteSize));
+        return true;
+    }
+
     public void reload(boolean ignoreWalls){
-        //dispose all old meshes
-        if(cache != null){
-            for(var x : cache){
-                for(var y : x){
-                    for(var mesh : y){
-                        if(mesh != null){
-                            mesh.dispose();
-                        }
-                    }
-                }
-            }
-        }
+        terrain.reload();
+
+        disposeMeshes();
 
         int chunksx = Mathf.ceil((float)(world.width()) / chunksize), chunksy = Mathf.ceil((float)(world.height()) / chunksize);
         cache = new ChunkMesh[chunksx][chunksy][dynamic ? 0 : CacheLayer.all.length];
@@ -383,6 +421,27 @@ public class FloorRenderer{
 
             Log.debug("Generated world mesh: @ms", Time.elapsed());
         }
+    }
+
+    private void disposeMeshes(){
+        if(cache != null){
+            for(var x : cache){
+                for(var y : x){
+                    for(var mesh : y){
+                        if(mesh != null){
+                            mesh.dispose();
+                        }
+                    }
+                }
+            }
+        }
+        cache = null;
+    }
+
+    @Override
+    public void dispose(){
+        disposeMeshes();
+        terrain.dispose();
     }
 
     static class ChunkMesh extends Mesh{
@@ -416,6 +475,8 @@ public class FloorRenderer{
                 draw(error, x, y, originX, originY, width, height, rotation);
                 return;
             }
+
+            if(!reserve(spriteSize)) return;
 
             float[] verts = vertices;
             int idx = vidx;
@@ -461,19 +522,23 @@ public class FloorRenderer{
 
                 verts[idx] = pack(x1, y1);
                 verts[idx + 1] = color;
-                verts[idx + 2] = Pack.packUv(u, v);
+                verts[idx + 2] = plainData;
+                verts[idx + 3] = Pack.packUv(u, v);
 
-                verts[idx + 3] = pack(x2, y2);
-                verts[idx + 4] = color;
-                verts[idx + 5] = Pack.packUv(u, v2);
+                verts[idx + 4] = pack(x2, y2);
+                verts[idx + 5] = color;
+                verts[idx + 6] = plainData;
+                verts[idx + 7] = Pack.packUv(u, v2);
 
-                verts[idx + 6] = pack(x3, y3);
-                verts[idx + 7] = color;
-                verts[idx + 8] = Pack.packUv(u2, v2);
+                verts[idx + 8] = pack(x3, y3);
+                verts[idx + 9] = color;
+                verts[idx + 10] = plainData;
+                verts[idx + 11] = Pack.packUv(u2, v2);
 
-                verts[idx + 9] = pack(x4, y4);
-                verts[idx + 10] = color;
-                verts[idx + 11] = Pack.packUv(u2, v);
+                verts[idx + 12] = pack(x4, y4);
+                verts[idx + 13] = color;
+                verts[idx + 14] = plainData;
+                verts[idx + 15] = Pack.packUv(u2, v);
             }else{
                 float fx2 = x + width;
                 float fy2 = y + height;
@@ -486,19 +551,23 @@ public class FloorRenderer{
 
                 verts[idx] = pack(x, y);
                 verts[idx + 1] = color;
-                verts[idx + 2] = Pack.packUv(u, v);
+                verts[idx + 2] = plainData;
+                verts[idx + 3] = Pack.packUv(u, v);
 
-                verts[idx + 3] = pack(x, fy2);
-                verts[idx + 4] = color;
-                verts[idx + 5] = Pack.packUv(u, v2);
+                verts[idx + 4] = pack(x, fy2);
+                verts[idx + 5] = color;
+                verts[idx + 6] = plainData;
+                verts[idx + 7] = Pack.packUv(u, v2);
 
-                verts[idx + 6] = pack(fx2, fy2);
-                verts[idx + 7] = color;
-                verts[idx + 8] = Pack.packUv(u2, v2);
+                verts[idx + 8] = pack(fx2, fy2);
+                verts[idx + 9] = color;
+                verts[idx + 10] = plainData;
+                verts[idx + 11] = Pack.packUv(u2, v2);
 
-                verts[idx + 9] = pack(fx2, y);
-                verts[idx + 10] = color;
-                verts[idx + 11] = Pack.packUv(u2, v);
+                verts[idx + 12] = pack(fx2, y);
+                verts[idx + 13] = color;
+                verts[idx + 14] = plainData;
+                verts[idx + 15] = Pack.packUv(u2, v);
             }
 
         }
@@ -523,15 +592,18 @@ public class FloorRenderer{
                 throw new IllegalArgumentException("cached vertices must be in non-mixcolor format (20 per sprite, 5 per vertex)");
             }
 
+            if(!reserve(spriteSize)) return;
+
             float[] verts = vertices;
             float[] src = spriteVertices;
             int idx = vidx;
             int sidx = offset;
 
-            //convert 5-float format to internal packed 3-float format
+            //convert 5-float format to internal packed 4-float format
             for(int i = 0; i < 4; i++){
                 verts[idx++] = pack(src[sidx++], src[sidx++]);
                 verts[idx++] = src[sidx++];
+                verts[idx++] = plainData;
                 verts[idx++] = Pack.packUv(src[sidx++], src[sidx++]);
             }
 

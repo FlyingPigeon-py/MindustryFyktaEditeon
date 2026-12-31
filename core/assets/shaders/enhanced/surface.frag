@@ -53,6 +53,9 @@ void main(){
     //glowing surfaces and far zoom levels have no meaningful relief
     slope *= (1.0 - smoothstep(0.98, 1.15, max(base.r, max(base.g, base.b)))) * clamp(u_zoom * 0.4, 0.25, 1.0);
 
+    //faint patterns, like the ones on the ground, stay flat
+    slope *= smoothstep(0.07, 0.26, length(slope));
+
     vec2 normal = -slope;
 
     vec3 color = base;

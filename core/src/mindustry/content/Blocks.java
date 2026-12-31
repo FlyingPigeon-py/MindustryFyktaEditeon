@@ -341,6 +341,7 @@ public class Blocks{
             canShadow = false;
             drawEdgeOut = false;
             supportsBeingOverlaid = false;
+            organic = false;
         }};
 
         empty = new EmptyFloor("empty");
@@ -587,6 +588,7 @@ public class Blocks{
         coreZone = new Floor("core-zone"){{
             variants = 0;
             allowCorePlacement = true;
+            organic = false;
         }};
 
         sporeMoss = new Floor("spore-moss"){{
@@ -967,7 +969,10 @@ public class Blocks{
         cruxRuneOverlay = new RuneOverlay("rune-overlay-crux");
 
         Seq.with(metalFloor, metalFloorDamaged, metalFloor2, metalFloor3, metalFloor4, metalFloor5, darkPanel1, darkPanel2, darkPanel3, darkPanel4, darkPanel5, darkPanel6)
-        .each(b -> b.asFloor().wall = darkMetal);
+        .each(b -> {
+            b.asFloor().wall = darkMetal;
+            b.asFloor().organic = false;
+        });
 
         pebbles = new OverlayFloor("pebbles");
 

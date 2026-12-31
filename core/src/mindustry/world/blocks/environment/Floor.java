@@ -93,6 +93,11 @@ public class Floor extends Block{
     /** If true (default), this floor will draw its edges onto other floors. */
     public boolean drawEdgeOut = true;
 
+    /** If true (default), borders with other floors are uneven instead of following the grid. Set to false for artificial floors. */
+    public boolean organic = true;
+
+    /** Parts of a large texture that replaces the variants of this floor. */
+    protected @Nullable TextureRegion[][] terrain;
     protected TextureRegion[][][] tilingRegions;
     protected TextureRegion[] autotileRegions, autotileMidRegions;
     protected TextureRegion[][] autotileVariantRegions;
@@ -179,6 +184,7 @@ public class Floor extends Block{
                 };
             }
         }
+        terrain = TerrainRenderer.load(name, TerrainRenderer.floorTiles);
         region = variantRegions[0];
         edgeRegion = Core.atlas.find("edge");
     }
@@ -262,7 +268,9 @@ public class Floor extends Block{
     }
 
     public void drawMain(Tile tile){
-        if(tilingVariants > 0){
+        if(terrain != null && TerrainRenderer.active()){
+            Draw.rect(terrainRegion(tile.x, tile.y), tile.worldx(), tile.worldy(), tilesize, tilesize);
+        }else if(tilingVariants > 0){
             int index = Mathf.randomSeed(Point2.pack(tile.x / tilingSize, tile.y / tilingSize), 0, tilingVariants - 1);
             TextureRegion[][] regions = tilingRegions[index];
             Draw.rect(regions[tile.x % tilingSize][tilingSize - 1 - tile.y % tilingSize], tile.worldx(), tile.worldy());
@@ -287,6 +295,26 @@ public class Floor extends Block{
         }
 
         Draw.alpha(1f);
+    }
+
+    /** @return whether this floor blends with others; see {@link TerrainRenderer}. */
+    public boolean organic(){
+        return organic && drawEdgeIn && drawEdgeOut && !autotile && tilingVariants == 0;
+    }
+
+    /** @return the floor that is used for blending. */
+    public Floor terrainFloor(){
+        return this;
+    }
+
+    /** @return the sprite to draw at a position when this floor blends with others. */
+    public TextureRegion terrainRegion(int x, int y){
+        return terrain != null ? terrain[x % terrain.length][y % terrain.length] : variantRegions[variant(x, y)];
+    }
+
+    /** Draws parts of this floor that must not be covered by other floors. */
+    public void drawTerrainTop(Tile tile){
+
     }
 
     public boolean checkAutotileSame(Tile tile, @Nullable Tile other){

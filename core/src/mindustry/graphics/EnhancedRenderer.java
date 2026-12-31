@@ -29,6 +29,7 @@ public class EnhancedRenderer{
     private static final Blending premultiplied = new Blending(Gl.one, Gl.oneMinusSrcAlpha), add = new Blending(Gl.one, Gl.one);
 
     public final ImpactRenderer impacts = new ImpactRenderer();
+    public final BuildRenderer builds = new BuildRenderer();
 
     private boolean loaded, failed, active;
     private boolean lighting, distortion, grading, clouds;
@@ -126,6 +127,7 @@ public class EnhancedRenderer{
             cryofluid = new Shaders.SurfaceShader("enhanced/cryofluid");
             tar = new Shaders.SurfaceShader("enhanced/tar");
             shield = new ShieldShader();
+            builds.load();
 
             loaded = true;
         }catch(Throwable t){
@@ -156,6 +158,7 @@ public class EnhancedRenderer{
         if(!active) return;
 
         impacts.draw();
+        builds.draw();
         Draw.draw(Layer.bullet - 0.03f, this::drawSurface);
 
         if(renderer.bloom != null){

@@ -234,7 +234,7 @@ public abstract class ClientLauncher extends ApplicationCore implements Platform
                 loader.draw();
             }
             if(assets.update(1000 / loadingFPS)){
-                loader.dispose();
+                loader.finish();
                 loader = null;
                 SoundPriority.init();
                 for(ApplicationListener listener : modules){
@@ -245,6 +245,7 @@ public abstract class ClientLauncher extends ApplicationCore implements Platform
                 Events.fire(new ClientLoadEvent());
                 Log.info("Total time to load: @ms", Time.timeSinceMillis(beginTime));
                 clientLoaded = true;
+                ui.hologram.flash();
                 super.resize(graphics.getWidth(), graphics.getHeight());
                 app.post(() -> app.post(() -> app.post(() -> app.post(() -> {
                     super.resize(graphics.getWidth(), graphics.getHeight());
