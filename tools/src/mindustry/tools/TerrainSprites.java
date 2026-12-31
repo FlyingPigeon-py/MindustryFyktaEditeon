@@ -5,6 +5,7 @@ import arc.graphics.*;
 import arc.math.*;
 import arc.struct.*;
 import arc.util.*;
+import mindustry.graphics.*;
 
 import java.util.*;
 import java.util.concurrent.*;
@@ -22,7 +23,7 @@ public class TerrainSprites{
     static final int floorTiles = 8, wallTiles = 4;
     /** Every texture continues beyond its borders by this many pixels, as filtering would show seams otherwise. */
     static final int border = 16;
-    static final float lx = 0.62f, ly = -0.78f;
+    static final float lx = Sun.lightX, ly = -Sun.lightY;
 
     static Fi source, normal, high;
     static final ConcurrentSkipListSet<String> names = new ConcurrentSkipListSet<>();
@@ -104,6 +105,31 @@ public class TerrainSprites{
             floor(tasks, name, t -> { t.ground(0.7f); t.waves(0.75f); });
         }
 
+        //a second kind of each ground, for patches inside large areas; colors stay close to the first one
+        alt(tasks, "sand-floor", 0.93f, t -> { t.ground(0.8f); t.plates(10, 0.045f, 0f, 0.7f, 0.12f); t.stones(46, 3.5f, 9f, 1, 1f); });
+        alt(tasks, "darksand", 1.14f, t -> { t.ground(1f); t.clumps(9, 0.6f); t.stones(120, 3f, 9f, 1, 1f); });
+        alt(tasks, "stone", 0.94f, t -> { t.ground(1f); t.clumps(12, 0.6f); t.stones(150, 4f, 12f, 1, 1f); });
+        alt(tasks, "dirt", 1.08f, t -> { t.ground(1f); t.plates(10, 0.055f, 0f, 1f, 0.35f); t.stones(26, 3.5f, 8f, 1, 1f); });
+        alt(tasks, "mud", 1.12f, t -> { t.ground(1f); t.plates(9, 0.05f, 0f, 0.8f, 0.4f); });
+        alt(tasks, "grass", 0.88f, t -> { t.ground(1f); t.clumps(11, 0.7f); t.blades(900, 15f, 1); });
+        alt(tasks, "snow", 0.95f, t -> { t.ground(0.6f); t.crust(7, 0.055f); t.stones(16, 3f, 7f, 1, 0.7f); });
+        alt(tasks, "ice", 1.03f, t -> { t.ground(0.4f); t.ice(0.4f); t.snowCover(0.12f); });
+        alt(tasks, "ice-snow", 0.96f, t -> { t.ground(0.5f); t.drifts(1f); t.stones(20, 3f, 8f, 1, 0.8f); });
+        alt(tasks, "salt", 0.95f, t -> { t.ground(0.8f); t.plates(6, 0.045f, 0f, 0.45f, 0.2f); });
+        alt(tasks, "shale", 1.10f, t -> { t.ground(0.9f); t.slabs(5, 0.05f, 0f); t.stones(60, 3f, 9f, 1, 1f); });
+        alt(tasks, "basalt", 1.12f, t -> { t.ground(1f); t.clumps(10, 0.8f); t.stones(120, 3f, 9f, 1, 1f); });
+        alt(tasks, "char", 1.14f, t -> { t.ground(1f); t.clumps(8, 0.9f); t.stones(50, 3f, 8f, 1, 1f); });
+        alt(tasks, "dacite", 0.93f, t -> { t.ground(1f); t.stones(170, 3.5f, 11f, 1, 1f); });
+        alt(tasks, "moss", 1.12f, t -> { t.ground(1f); t.clumps(8, 1f); t.bumps(320, 3f, 8f, 1); });
+        alt(tasks, "spore-moss", 1.14f, t -> { t.ground(1f); t.clumps(9, 0.8f); t.fibers(300, 24f, 1); });
+        alt(tasks, "rhyolite", 0.93f, t -> { t.ground(0.8f); t.plates(9, 0.05f, 0f, 0.8f, 0.1f); t.stones(70, 3.5f, 9f, 1, 1f); });
+        alt(tasks, "regolith", 0.94f, t -> { t.ground(0.8f); t.craters(16, 10f, 26f); t.stones(60, 3f, 8f, 1, 1f); });
+        alt(tasks, "yellow-stone", 0.93f, t -> { t.ground(0.8f); t.terraces(5, 5f, 1f, 0.3f); t.stones(70, 3f, 9f, 1, 1f); });
+        alt(tasks, "carbon-stone", 1.12f, t -> { t.ground(1f); t.stones(140, 3.5f, 10f, 1, 1f); });
+        alt(tasks, "beryllic-stone", 0.93f, t -> { t.ground(1f); t.clumps(10, 0.8f); t.stones(90, 3.5f, 10f, 1, 1f); });
+        alt(tasks, "arkyic-stone", 1.08f, t -> { t.ground(1f); t.clumps(9, 0.8f); t.bumps(200, 3f, 8f, 1); });
+        alt(tasks, "red-stone", 0.92f, t -> { t.ground(1f); t.stones(140, 3.5f, 10f, 1, 1f); });
+
         shallow(tasks, "sand-water", "sand-floor", "shallow-water");
         shallow(tasks, "darksand-water", "darksand", "shallow-water");
         shallow(tasks, "darksand-tainted-water", "darksand", "tainted-water");
@@ -145,6 +171,16 @@ public class TerrainSprites{
             builder.get(t);
             t.save(name + "-terrain");
             if(name.equals("sand-floor") || name.equals("darksand")) bases.put(name, t);
+        });
+    }
+
+    static void alt(Seq<Task> tasks, String name, float tone, arc.func.Cons<Terrain> builder){
+        tasks.add(() -> {
+            float[][] colors = palette("environment", name).clone();
+            for(int i = 0; i < colors.length; i++) colors[i] = TerrainDetails.tone(colors[i], tone);
+            var t = new Terrain(floorTiles, name + "-alt", colors);
+            builder.get(t);
+            t.save(name + "-alt-terrain");
         });
     }
 

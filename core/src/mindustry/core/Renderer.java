@@ -36,6 +36,7 @@ public class Renderer implements ApplicationListener{
     public final EnhancedRenderer enhanced = new EnhancedRenderer();
     public final Wildlife wildlife = new Wildlife();
     public final Flyby flyby = new Flyby();
+    public final Scenery scenery = new Scenery();
     public final Pixelator pixelator = new Pixelator();
     public PlanetRenderer planets;
 
@@ -348,8 +349,11 @@ public class Renderer implements ApplicationListener{
         Draw.draw(Layer.background, this::drawBackground);
         Draw.draw(Layer.floor, blocks.floor::drawFloor);
         Draw.draw(Layer.block - 1, blocks::drawShadows);
-        Draw.draw(Layer.block - 0.09f, () -> {
+        //walls are higher than buildings, so they cover everything below their edge
+        Draw.draw(TerrainRenderer.active() ? Layer.blockBuilding + 0.5f : Layer.block - 0.09f, () -> {
             blocks.floor.beginDraw();
+            //things that glow may have been drawn before this
+            Blending.normal.apply();
             blocks.floor.drawLayer(CacheLayer.walls);
         });
 
@@ -446,7 +450,9 @@ public class Renderer implements ApplicationListener{
         blocks.drawBlocks();
         wildlife.draw();
         flyby.draw();
+        scenery.draw();
 
+        enhanced.impacts.drawRadii();
         Groups.draw.draw(Drawc::draw);
 
         if(settings.getBool("drawhitboxes")){

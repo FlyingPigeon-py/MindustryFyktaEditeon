@@ -114,7 +114,7 @@ public class PointDefenseTurret extends ReloadTurret{
         public void draw(){
             Draw.rect(baseRegion, x, y);
             float offset = -recoil * recoil * 1.6f, dx = x + Angles.trnsx(rotation, offset), dy = y + Angles.trnsy(rotation, offset);
-            Drawf.shadow(region, dx - (size / 2f), dy - (size / 2f), rotation - 90);
+            Drawf.sunShadow(region, dx, dy, rotation - 90, size * 0.7f);
             Draw.rect(region, dx, dy, rotation - 90);
         }
 

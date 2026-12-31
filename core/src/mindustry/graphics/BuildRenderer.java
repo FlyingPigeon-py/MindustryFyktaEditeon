@@ -240,25 +240,26 @@ public class BuildRenderer{
                 float away = 1f - Interp.smooth.apply(value), height = Mathf.sin(value * Mathf.pi) * 5f, scale = 1f - 0.55f * away * away;
                 float spin = shape.bend[i] * 200f * away, alpha = Math.min(value * 7f, 1f);
 
+                vec.y += height;
                 if(icon == 0){
                     Draw.z(flyLayer - 0.02f);
-                    Draw.color(1f, 1f, 1f, 0.28f * alpha);
+                    Draw.color(1f, 1f, 1f, 0.28f * alpha * Sun.alpha(height));
                     Draw.mixcol(Color.black, 1f);
-                    part(shape, i, icons[icon], angle, vec.x - 1.5f - height * 0.6f, vec.y - 1.5f - height * 0.6f, scale, spin);
+                    part(shape, i, icons[icon], angle, vec.x + Sun.x(height), vec.y + Sun.y(height), scale, spin);
                     Draw.mixcol();
 
                     float size = shape.radius[i] * 4.2f * scale;
                     Draw.z(flyLayer - 0.01f);
                     Draw.blend(EnhancedRenderer.glowBlend);
                     Draw.color(a.removing ? red : yellow, (a.instant ? 0.10f : 0.30f) * alpha);
-                    Draw.rect(glow, vec.x, vec.y + height, size, size);
+                    Draw.rect(glow, vec.x, vec.y, size, size);
                     Draw.blend();
                 }
 
                 Draw.z(flyLayer);
                 Draw.color(1f, 1f, 1f, alpha);
                 heat(1f, a.removing);
-                part(shape, i, icons[icon], angle, vec.x, vec.y + height, scale, spin);
+                part(shape, i, icons[icon], angle, vec.x, vec.y, scale, spin);
             }
             Draw.mixcol();
         }

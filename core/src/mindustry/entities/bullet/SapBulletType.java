@@ -5,7 +5,6 @@ import arc.graphics.*;
 import arc.graphics.g2d.*;
 import arc.math.*;
 import arc.math.geom.*;
-import arc.util.*;
 import mindustry.content.*;
 import mindustry.entities.*;
 import mindustry.gen.*;
@@ -47,15 +46,20 @@ public class SapBulletType extends BulletType{
     @Override
     public void draw(Bullet b){
         if(b.data instanceof Position data){
-            Tmp.v1.set(data).lerp(b, b.fin());
+            float x = Mathf.lerp(data.getX(), b.x, b.fin()), y = Mathf.lerp(data.getY(), b.y, b.fin());
+            float scale = Math.min(width * b.fout(), b.dst(x, y) * 0.2f);
+            float phase = data instanceof Healthc && sapStrength > 0f ? b.fin() * 2f % 1f : 0f;
 
+            BeamRenderer.glow(x, y, b.x, b.y, scale * 14f, color, 0.32f * b.fout(), phase);
             Draw.color(color);
-            Drawf.laser(laserRegion, laserEndRegion,
-                b.x, b.y, Tmp.v1.x, Tmp.v1.y, width * b.fout());
+            Drawf.laser(laserRegion, laserEndRegion, laserEndRegion, b.x, b.y, x, y, scale, false);
+            if(phase > 0f && Lod.l2){
+                Draw.color(Color.white, Mathf.slope(phase) * Lod.alpha2);
+                Fill.circle(Mathf.lerp(x, b.x, phase), Mathf.lerp(y, b.y, phase), scale * 2.8f);
+            }
 
             Draw.reset();
-
-            Drawf.light(b.x, b.y, Tmp.v1.x, Tmp.v1.y, 15f * b.fout(), lightColor, lightOpacity);
+            BeamRenderer.light(b.x, b.y, x, y, 15f * b.fout(), lightColor, lightOpacity * b.fout());
         }
     }
 

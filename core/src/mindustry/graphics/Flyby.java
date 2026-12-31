@@ -468,7 +468,7 @@ public class Flyby{
             case drop -> {
                 Draw.z(Layer.floor + 0.6f);
                 Draw.color(0f, 0f, 0f, 0.2f * visible);
-                Fill.circle(p.x - p.z * 0.3f, p.y - p.z * 0.4f, p.size * 0.8f);
+                Fill.circle(p.x + Sun.x(p.z), p.y + p.z * 0.6f + Sun.y(p.z), p.size * 0.8f);
                 Draw.z(Layer.block - 0.5f);
                 Draw.color(p.color, alpha);
                 Fill.circle(p.x, p.y + p.z * 0.6f, p.size * (1f + p.z * 0.03f));
@@ -478,7 +478,7 @@ public class Flyby{
                 float r = p.size * Math.min(0.45f + 0.75f * Interp.pow2Out.apply(Mathf.clamp(fin * 2f)), fout * 2.6f), fade = alpha * Mathf.clamp(p.time / 4f);
                 Draw.z(Layer.block - 0.06f);
                 Draw.color(color.set(p.color).mul(0.78f), fade * 0.5f);
-                Fill.circle(p.x - p.size * 0.28f, p.y - p.size * 0.36f, r);
+                Fill.circle(p.x + Sun.x(p.size * 0.45f), p.y + Sun.y(p.size * 0.45f), r);
                 Draw.z(Layer.block - 0.05f);
                 Draw.color(p.color, fade);
                 Fill.circle(p.x, p.y, r);

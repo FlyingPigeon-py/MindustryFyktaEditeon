@@ -23,17 +23,18 @@ import static mindustry.Vars.*;
 
 /**
  * Purely visual particles, light flashes and shockwaves for impacts. Nothing here affects the simulation.
- * All public methods do nothing when enhanced graphics are off.
  */
 public class ImpactRenderer{
-    private static final int maxParticles = 5000, maxLights = 160, maxHeat = 96, maxWaves = 24;
+    private static final int maxParticles = 5000, maxLights = 160, maxHeat = 96, maxWaves = 24, maxRadii = 36;
+    private static final float areaTravel = 0.44f;
     private static final int smokeVariants = 4, smokeSize = 64;
     private static final int spark = 0, smoke = 1, ember = 2, debris = 3, flare = 4, fire = 5, scorch = 6;
-    private static final Color hot = Color.valueOf("fff3d0"), flame = Color.valueOf("ff9a3c"), soot = Color.valueOf("3b3734"), tmp = new Color(), tmp2 = new Color();
+    private static final Color hot = Color.valueOf("fff3d0"), flame = Color.valueOf("ff9a3c"), soot = Color.valueOf("3b3734"), haze = Color.valueOf("d2cdc6"), tmp = new Color(), tmp2 = new Color();
 
     private final Seq<Particle> particles = new Seq<>(false, 512, Particle.class);
     private final Seq<Particle> free = new Seq<>(false, 512, Particle.class);
     private final Seq<Glow> lights = new Seq<>(false, 64, Glow.class), heats = new Seq<>(false, 64, Glow.class), waves = new Seq<>(false, 32, Glow.class);
+    private final Seq<Glow> radii = new Seq<>(false, maxRadii, Glow.class);
     private final Seq<Glow> freeGlows = new Seq<>(false, 64, Glow.class);
     /** Recent explosions: x, y, radius, time. Repeated damage waves at one place count as a single explosion. */
     private final float[] recent = new float[16 * 4];
@@ -55,6 +56,12 @@ public class ImpactRenderer{
     }
 
     public void clear(){
+        freeGlows.addAll(radii);
+        radii.clear();
+        clearEnhanced();
+    }
+
+    private void clearEnhanced(){
         free.addAll(particles);
         particles.clear();
         for(var seq : new Seq[]{lights, heats, waves}){
@@ -68,31 +75,77 @@ public class ImpactRenderer{
     /** @return the renderer if impacts at this position should be shown, or null. */
     public static @Nullable ImpactRenderer at(float x, float y, float range){
         if(headless || renderer == null || !renderer.enhanced.active() || !renderer.enableEffects) return null;
-        float w = camera.width / 2f + range, h = camera.height / 2f + range;
-        if(Math.abs(x - camera.position.x) > w || Math.abs(y - camera.position.y) > h) return null;
-        return renderer.enhanced.impacts;
+        return visible(x, y, range) ? renderer.enhanced.impacts : null;
+    }
+
+    private static boolean visible(float x, float y, float range){
+        return Math.abs(x - camera.position.x) <= camera.width / 2f + range && Math.abs(y - camera.position.y) <= camera.height / 2f + range;
     }
 
     //region triggers
 
     /** Called when a bullet hits something. */
     public static void hit(Bullet b, float x, float y){
+        if(headless || renderer == null || !renderer.enableEffects || b.absorbed) return;
         var type = b.type;
-        var out = at(x, y, 120f);
-        if(out == null || type instanceof LiquidBulletType) return;
-
-        if(type.splashDamageRadius > 6f && type.splashDamage > 0f){
-            out.explode(x, y, Mathf.clamp(type.splashDamageRadius * 0.8f, 6f, 130f), bulletColor(type));
-        }else{
-            out.sparkle(x, y, b.rotation() + 180f, impactSize(type), bulletColor(type));
+        var out = renderer.enhanced.impacts;
+        if(type.suppressionRange > 0f && !(type instanceof LiquidBulletType) && visible(b.x, b.y, type.suppressionRange)){
+            out.area(b.x, b.y, type.suppressionRange, type.suppressColor, true);
         }
+
+        float radius = splashRadius(type);
+        if(visible(x, y, 80f)) ProjectileRenderer.strike(b, ProjectileVisual.kind(type), x, y, radius);
+        float pulse = type instanceof EmpBulletType emp ? emp.radius : 0f;
+        boolean enhanced = renderer.enhanced.active();
+        if(!enhanced && radius <= 0f && pulse <= 0f) return;
+        if(!visible(x, y, Math.max(enhanced ? 120f : 0f, Math.max(radius, pulse)))) return;
+
+        var kind = ProjectileVisual.kind(type);
+        Color color = bulletColor(type);
+        if(pulse > 0f) out.area(x, y, pulse, color, true);
+        if(radius > 0f && !Mathf.equal(radius, pulse)) out.area(x, y, radius, color, false);
+        if(enhanced) out.impact(b, x, y, radius, kind, color);
+    }
+
+    public static void fragments(Bullet b, float x, float y){
+        var out = at(x, y, 36f);
+        var type = b.type;
+        if(out == null || type.fragBullet == null || type.fragBullets <= 0 || !ProjectileVisual.kind(type.fragBullet).matte()) return;
+
+        float cone = Math.min(180f, (type.fragRandomSpread + Math.abs(type.fragSpread) * (type.fragBullets - 1)) * 0.5f);
+        out.chips(x, y, b.rotation() + type.fragAngle, cone, out.count(Math.min(type.fragBullets, 8)), Pal.metalGrayDark);
+    }
+
+    public static float splashRadius(BulletType type){
+        if(type.splashDamageRadius <= 0f || type instanceof LiquidBulletType) return 0f;
+        return type.splashDamage > 0f || type.heals() || type.makeFire ||
+            (type.status != null && type.status != StatusEffects.none && type.statusChance > 0f) ? type.splashDamageRadius : 0f;
     }
 
     /** Called when something fires a bullet. */
+    public static void shoot(BulletType type, float x, float y, float rotation, Effect shoot, Effect smoke, @Nullable Unit parent){
+        var kind = ProjectileVisual.kind(type);
+        if(!headless && shoot != Fx.none && renderer.enableEffects && visible(x, y, 60f)) ProjectileRenderer.shot(type, kind, x, y, rotation);
+        if(kind.solid() && type.isVanilla()){
+            if(smoke != Fx.none) Fx.roundSmoke.at(x, y, rotation);
+            return;
+        }
+
+        shoot.at(x, y, rotation, type.hitColor, parent);
+        smoke.at(x, y, rotation, type.hitColor, parent);
+        if(shoot != Fx.none) shoot(type, x, y, rotation);
+    }
+
     public static void shoot(BulletType type, float x, float y, float rotation){
         var out = at(x, y, 60f);
-        if(out == null || type instanceof LiquidBulletType || type.shootEffect == Fx.none) return;
-        out.muzzle(x, y, rotation, impactSize(type), bulletColor(type));
+        var kind = ProjectileVisual.kind(type);
+        if(out == null || kind == ProjectileVisual.liquid || kind.solid()) return;
+        if(kind == ProjectileVisual.fire || kind == ProjectileVisual.plasma || kind == ProjectileVisual.laser ||
+            kind == ProjectileVisual.heal || kind == ProjectileVisual.electric){
+            out.flare(x, y, 6f + impactSize(type) * 3f, 5f, bulletColor(type), 0.58f);
+        }else{
+            out.muzzle(x, y, rotation, impactSize(type), bulletColor(type));
+        }
     }
 
     /** Called for generic explosions, such as destroyed units and buildings. */
@@ -107,9 +160,6 @@ public class ImpactRenderer{
         if(effect == Fx.reactorExplosion || effect == Fx.impactReactorExplosion){
             var out = at(x, y, 600f);
             if(out != null) out.explode(x, y, 170f, effect == Fx.reactorExplosion ? flame : Pal.meltdownHit);
-        }else if(effect == Fx.titanExplosion || effect == Fx.titanExplosionLarge || effect == Fx.scatheExplosion){
-            var out = at(x, y, 300f);
-            if(out != null) out.explode(x, y, effect == Fx.titanExplosion ? 60f : 85f, flame);
         }else if(effect == Fx.coreExplosion){
             var out = at(x, y, 600f);
             if(out != null) out.explode(x, y, 140f, flame);
@@ -124,7 +174,7 @@ public class ImpactRenderer{
 
         for(int i = 0; i < points.size; i += 2){
             var p = points.get(i);
-            out.light(p.x, p.y, 46f, 11f, color, 0.8f);
+            out.light(p.x, p.y, 32f, 9f, color, 0.42f);
         }
         var last = points.peek();
         out.sparks(last.x, last.y, 0f, 180f, 5, 1.6f, color, 14f);
@@ -148,22 +198,47 @@ public class ImpactRenderer{
     /** Draws a glowing streak behind a moving bullet. */
     public static void tracer(Bullet b){
         var type = b.type;
-        float speed = b.vel.len();
-        if(speed < 1.2f || type.lightOpacity <= 0f || type instanceof LiquidBulletType) return;
-        var out = at(b.x, b.y, 40f);
-        if(out == null || out.soft == null) return;
+        if(b.vel.len2() < 0.04f || type.lightOpacity <= 0f) return;
+        var kind = ProjectileVisual.kind(type);
+        if(kind.streak() || kind == ProjectileVisual.liquid || kind == ProjectileVisual.other || kind == ProjectileVisual.rail) return;
+        if(headless || renderer == null || !renderer.enableEffects || !visible(b.x, b.y, 60f)) return;
+        var out = renderer.enhanced.impacts;
+        if(out.soft == null || out.soft.texture.isDisposed()) out.soft = atlas.find("circle-shadow");
 
-        float size = Mathf.clamp(impactSize(type), 0.6f, 4f);
-        float fade = Mathf.clamp(b.time / 3f) * Mathf.clamp((b.lifetime - b.time) / 5f);
-        float length = Math.min(speed * 4.5f, b.time * speed + 4f) + 6f;
-        float width = 4.5f + size * 2.6f;
+        float rot = b.rotation(), x = b.x, y = b.y;
+        float fade = Mathf.clamp(b.time / 2f) * Mathf.clamp((b.lifetime - b.time) / 4f);
+        if(!renderer.enhanced.active()) fade *= 0.72f;
+        float pulse = Mathf.absin(b.time + b.id % 47, 2.2f, 1f);
+        float width = type instanceof BasicBulletType basic ? basic.width : type.hitSize;
+        float radius = Math.max(width, 3f), length = Math.min(b.vel.len() * 3f, 22f);
         Color color = bulletColor(type);
 
+        switch(kind){
+            case missile -> {
+                float offset = type instanceof BasicBulletType basic ? basic.height * 0.55f : radius;
+                x -= Angles.trnsx(rot, offset);
+                y -= Angles.trnsy(rot, offset);
+                radius *= 0.75f;
+                length *= 0.7f + pulse * 0.45f;
+            }
+            case plasma -> {
+                radius *= 1.35f + 0.22f * pulse;
+                length *= 0.55f;
+            }
+            case laser, heal -> radius *= 0.78f;
+            case electric -> radius *= 0.9f + pulse * 0.2f;
+            case fire -> {
+                radius *= 1f + b.fin();
+                fade *= b.fout();
+            }
+            default -> { return; }
+        }
+
         Draw.blend(EnhancedRenderer.glowBlend);
-        Draw.color(color, 0.5f * fade);
-        Draw.rect(out.soft, b.x - Angles.trnsx(b.rotation(), length * 0.32f), b.y - Angles.trnsy(b.rotation(), length * 0.32f), length * 1.5f, width, b.rotation());
+        Draw.color(color, 0.42f * fade);
+        Draw.rect(out.soft, x - Angles.trnsx(rot, length * 0.45f), y - Angles.trnsy(rot, length * 0.45f), length * 1.75f, radius, rot);
         Draw.color(color, 0.35f * fade);
-        Draw.rect(out.soft, b.x, b.y, width * 2.1f, width * 2.1f);
+        Draw.rect(out.soft, x, y, radius * 2.5f, radius * 2.5f);
         Draw.blend();
         Draw.color();
     }
@@ -206,9 +281,24 @@ public class ImpactRenderer{
         return Mathf.clamp(Mathf.sqrt(Math.max(type.damage, type.splashDamage * 0.6f)) * 0.32f, 0.5f, 7f);
     }
 
-    private static Color bulletColor(BulletType type){
+    public static Color bulletColor(BulletType type){
+        var kind = ProjectileVisual.kind(type);
+        if(kind == ProjectileVisual.heal) return type.healColor;
         if(!type.hitColor.equals(Color.white)) return type.hitColor;
+        if(type instanceof LaserBulletType beam && beam.colors.length > 0) return beam.colors[Math.max(0, beam.colors.length - 2)];
+        if(type instanceof ContinuousLaserBulletType beam && beam.colors.length > 0) return beam.colors[Math.max(0, beam.colors.length - 2)];
+        if(type instanceof ContinuousFlameBulletType beam) return beam.flareColor;
+        if(type instanceof PointLaserBulletType beam) return beam.color;
+        if(type instanceof SapBulletType sap) return sap.color;
+        if(type instanceof ShrapnelBulletType shrapnel) return shrapnel.toColor;
+        if(type instanceof FireBulletType ball) return ball.colorFrom;
+        if(kind == ProjectileVisual.fire) return type.shootEffect == Fx.shootPyraFlame ? Pal.lightPyraFlame : Pal.lightFlame;
+        if(kind == ProjectileVisual.electric) return type.lightningColor;
+        if(type.hitEffect == Fx.hitFlamePlasma) return type.healColor;
+        if(kind == ProjectileVisual.plasma && !type.lightColor.equals(Pal.powerLight)) return type.lightColor;
         if(type instanceof BasicBulletType basic && !basic.backColor.equals(Color.white)) return basic.backColor;
+        if(kind == ProjectileVisual.laser) return Pal.lancerLaser;
+        if(kind == ProjectileVisual.plasma) return Pal.sapBullet;
         if(type.trailLength > 0) return type.trailColor;
         return type.lightColor.equals(Pal.powerLight) ? flame : type.lightColor;
     }
@@ -219,16 +309,93 @@ public class ImpactRenderer{
         return (int)scaled + (Mathf.chance(scaled % 1f) ? 1 : 0);
     }
 
-    private void sparkle(float x, float y, float rotation, float size, Color color){
-        sparks(x, y, rotation, 55f, count(1.5f + size * 1.8f), 0.9f + size * 0.35f, color, 9f + size * 2f);
-        light(x, y, 14f + size * 7f, 7f + size, color, 0.4f);
-        flare(x, y, 5f + size * 3.4f, 5f, color, 0.8f);
+    private void impact(Bullet b, float x, float y, float radius, ProjectileVisual kind, Color color){
+        var type = b.type;
+        float angle = b.rotation(), back = angle + 180f, size = impactSize(type);
+        boolean blast = radius > 0f && type.splashDamage > 0f;
+        if(blast && (kind.solid() || kind == ProjectileVisual.shell || kind == ProjectileVisual.missile || kind == ProjectileVisual.bomb || kind == ProjectileVisual.other)){
+            explode(x, y, Mathf.clamp(radius * 0.46f, 3f, 52f), color, radius, angle, ProjectileRenderer.directed(b));
+        }
 
-        if(size > 1.6f){
-            for(int i = count(size * 0.5f); i > 0; i--){
-                float a = rotation + Mathf.range(60f), s = Mathf.random(0.2f, 0.6f);
-                puff(x, y, Angles.trnsx(a, s), Angles.trnsy(a, s), size * 1.2f, size * 3.2f, Mathf.random(25f, 45f), soot, 0.28f);
+        switch(kind){
+            case kinetic, charged, fragment -> {
+                float scale = kind == ProjectileVisual.fragment ? 0.6f : 1f;
+                sparks(x, y, angle, 38f, count((2f + size) * scale), 0.8f + size * 0.13f, color, 6f * scale);
             }
+            case rail -> {
+                sparks(x, y, angle, 12f, count(2f + size), 2f + size * 0.25f, color, 10f);
+                fineSparks(x, y, back, 54f, count(size), 1.3f, hot);
+            }
+            case shell, missile, bomb -> {
+                if(!blast) sparks(x, y, angle, 45f, count(2f + size), 1.6f, color, 9f);
+                if(kind == ProjectileVisual.shell){
+                    chips(x, y, angle, 50f, count(size), Pal.darkMetal);
+                }else if(kind == ProjectileVisual.missile){
+                    puff(x, y, Angles.trnsx(back, 0.55f), Angles.trnsy(back, 0.55f), 4f, 11f + size, 30f, soot, 0.29f);
+                }
+            }
+            case flak -> {
+                flare(x, y, 9f + size * 2f, 5f, color, 0.55f);
+                sparks(x, y, angle, 70f, count(5f + size), 1.6f + size * 0.2f, color, 12f);
+                wave(x, y, 18f + size * 4f, 16f, 3.5f);
+                puff(x, y, Angles.trnsx(angle, 0.5f), Angles.trnsy(angle, 0.5f), 4f, 11f + size * 2f, 26f, Color.lightGray, 0.38f);
+            }
+            case laser -> {
+                var p = add(flare, x, y, 4f, color);
+                if(p != null){
+                    p.size(9f + size * 3f, 3f);
+                    p.rotation = angle + 90f;
+                    p.stretch = 0.22f;
+                }
+                light(x, y, 11f + size * 4f, 5f, color, 0.38f);
+                fineSparks(x, y, back, 70f, count(1f + size * 0.6f), 1.2f, color);
+            }
+            case plasma -> {
+                float width = 7f + size * 2f + Math.min(16f, radius * 0.25f);
+                flare(x, y, width, 11f, color, 0.7f);
+                heat(x, y, width, 18f, 0.55f);
+                light(x, y, width * 2f, 14f, color, 0.5f);
+                sparks(x, y, back, 140f, count(2f + size), 1.4f, color, 10f);
+            }
+            case electric -> {
+                light(x, y, 20f + size * 3f, 6f, color, 0.52f);
+                fineSparks(x, y, angle, 180f, count(4f + size), 2.3f, color);
+            }
+            case fire -> {
+                heat(x, y, 10f + size, 16f, 0.35f);
+                for(int i = count(1f + size * 0.6f); i > 0; i--){
+                    var p = add(ember, x, y, Mathf.random(14f, 35f), color);
+                    if(p != null) p.motion(Mathf.range(0.55f), Mathf.random(0.15f, 0.65f), 0.965f).size(1f, 0.2f);
+                }
+            }
+            case liquid -> {
+                if(type instanceof LiquidBulletType liquid && liquid.liquid != null){
+                    var fluid = liquid.liquid;
+                    puff(x, y, Mathf.range(0.15f), 0.2f, liquid.orbSize, liquid.orbSize * 3f, 15f, fluid.gasColor, 0.18f);
+                    if(fluid.temperature > 0.6f) heat(x, y, liquid.orbSize * 2f, 12f, 0.25f);
+                }
+            }
+            case heal -> {
+                light(x, y, 12f + size * 3f, 12f, color, 0.34f);
+                for(int i = count(3f); i > 0; i--){
+                    var p = add(flare, x + Mathf.range(3f), y, Mathf.random(10f, 17f), color);
+                    if(p != null) p.motion(Mathf.range(0.12f), Mathf.random(0.25f, 0.55f), 0.98f).size(2.6f, 0.5f);
+                }
+            }
+            case other -> {
+                if(!blast) fineSparks(x, y, back, 60f, count(1f + size), 1.2f, color);
+            }
+        }
+    }
+
+    private void chips(float x, float y, float angle, float cone, int count, Color color){
+        for(int i = 0; i < count; i++){
+            float a = angle + Mathf.range(cone), speed = Mathf.random(0.4f, 1.3f);
+            var p = add(debris, x, y, Mathf.random(12f, 24f), color);
+            if(p == null) return;
+            p.motion(Angles.trnsx(a, speed), Angles.trnsy(a, speed), 0.93f).size(Mathf.random(0.8f, 1.6f), 0.6f);
+            p.spin = Mathf.range(24f);
+            p.lift = Mathf.random(1.5f, 5f);
         }
     }
 
@@ -251,6 +418,10 @@ public class ImpactRenderer{
     }
 
     private void explode(float x, float y, float radius, Color color){
+        explode(x, y, radius, color, 0f, 0f, false);
+    }
+
+    private void explode(float x, float y, float radius, Color color, float damageRadius, float angle, boolean directed){
         for(int i = 0; i < recent.length; i += 4){
             if(recent[i + 2] >= radius * 0.75f && Time.time - recent[i + 3] < 5f && Time.time >= recent[i + 3] && Mathf.within(recent[i], recent[i + 1], x, y, recent[i + 2] * 0.5f)) return;
         }
@@ -271,21 +442,33 @@ public class ImpactRenderer{
         heat(x, y, r * 1.7f, 30f + r * 0.7f, 1f);
 
         for(int i = count(3f + r * 0.42f); i > 0; i--){
-            float a = Mathf.random(360f), s = Mathf.random(0.1f, 1f) * root * 0.34f;
+            float a = direction(angle, directed), s = Mathf.random(0.1f, 1f) * root * 0.34f * push(a, angle, directed);
             var p = add(fire, x + Mathf.range(r * 0.15f), y + Mathf.range(r * 0.15f), Mathf.random(13f, 24f) + r * 0.12f, color);
             if(p != null) p.motion(Angles.trnsx(a, s), Angles.trnsy(a, s), 0.90f).size(r * Mathf.random(0.28f, 0.5f), r * Mathf.random(0.55f, 0.85f)).alpha = dim;
         }
 
         for(int i = count((fiery ? 2f : 0.8f) + r * (fiery ? 0.30f : 0.12f)); i > 0; i--){
-            float a = Mathf.random(360f), s = Mathf.random(0.05f, 1f) * root * 0.22f;
+            float a = direction(angle, directed), s = Mathf.random(0.05f, 1f) * root * 0.22f * push(a, angle, directed);
             puff(x + Mathf.range(r * 0.25f), y + Mathf.range(r * 0.25f), Angles.trnsx(a, s), Angles.trnsy(a, s) + 0.05f,
                 r * Mathf.random(0.35f, 0.6f), r * Mathf.random(0.9f, 1.5f), Mathf.random(45f, 85f) + r * 0.7f, soot, 0.42f);
         }
 
-        sparks(x, y, 0f, 180f, count(3f + r * 0.75f), 1.2f + root * 0.42f, color, 16f + root * 2.2f);
+        if(directed){
+            sparks(x, y, angle, 46f, count(2f + r * 0.58f), 1.6f + root * 0.56f, color, 16f + root * 2.2f);
+            sparks(x, y, 0f, 180f, count(1f + r * 0.2f), 0.9f + root * 0.28f, color, 13f + root * 1.6f);
+        }else{
+            sparks(x, y, 0f, 180f, count(3f + r * 0.75f), 1.2f + root * 0.42f, color, 16f + root * 2.2f);
+        }
+
+        //a thin haze, light enough to see through; fewer wisps when a lot is going on
+        for(int i = count((4f + r * 0.2f) * dim); i > 0; i--){
+            float a = direction(angle, directed), s = Mathf.random(0.25f, 1f) * root * 0.24f * push(a, angle, directed);
+            puff(x + Angles.trnsx(a, r * 0.3f), y + Angles.trnsy(a, r * 0.3f), Angles.trnsx(a, s), Angles.trnsy(a, s) + 0.04f,
+                5f + r * Mathf.random(0.5f, 0.8f), 12f + r * Mathf.random(1.1f, 1.8f), Mathf.random(65f, 115f) + r * 0.5f, haze, 0.72f);
+        }
 
         for(int i = count(r * 0.28f); i > 0; i--){
-            float a = Mathf.random(360f), s = Mathf.random(0.2f, 1f) * root * 0.24f;
+            float a = direction(angle, directed), s = Mathf.random(0.2f, 1f) * root * 0.24f * push(a, angle, directed);
             var p = add(ember, x, y, Mathf.random(45f, 110f), color);
             if(p != null) p.motion(Angles.trnsx(a, s), Angles.trnsy(a, s) + 0.08f, 0.965f).size(Mathf.random(0.8f, 1.6f), 0.2f);
         }
@@ -294,7 +477,7 @@ public class ImpactRenderer{
         if(tile != null && tile.floor().hasSurface()){
             Color ground = tmp.set(tile.getFloorColor()).mul(0.75f);
             for(int i = count(r * 0.26f); i > 0; i--){
-                float a = Mathf.random(360f), s = Mathf.random(0.3f, 1f) * root * 0.30f;
+                float a = direction(angle, directed), s = Mathf.random(0.3f, 1f) * root * 0.30f * push(a, angle, directed);
                 var p = add(debris, x, y, Mathf.random(26f, 48f), ground);
                 if(p != null){
                     p.motion(Angles.trnsx(a, s), Angles.trnsy(a, s), 0.985f).size(Mathf.random(0.8f, 2.2f), 0.8f);
@@ -312,8 +495,16 @@ public class ImpactRenderer{
             }
         }
 
+        if(damageRadius > 0f){
+            if(r >= 6f){
+                float shift = directed ? damageRadius * 0.22f : 0f;
+                wave(x + Angles.trnsx(angle, shift), y + Angles.trnsy(angle, shift), 14f + damageRadius * 1.35f, 20f + r * 0.4f, Mathf.clamp(2f + r * 0.32f, 4f, 12f));
+            }
+            return;
+        }
+
         if(r >= 13f){
-            wave(x, y, r * 2.7f, 15f + r * 0.28f, Mathf.clamp(r * 0.055f, 0.8f, 5f));
+            wave(x, y, r * 2.9f, 21f + r * 0.32f, Mathf.clamp(1.5f + r * 0.22f, 4f, 14f));
         }
 
         if(r >= 26f){
@@ -324,6 +515,16 @@ public class ImpactRenderer{
             float distance = Mathf.dst(x, y, camera.position.x, camera.position.y);
             flash = Math.max(flash, Mathf.clamp(r / 170f) * Mathf.clamp(1.2f - distance / 500f) * 0.4f * dim);
         }
+    }
+
+    /** @return a random direction; most of what a moving projectile throws keeps going the same way. */
+    private static float direction(float angle, boolean directed){
+        return !directed || Mathf.chance(0.22f) ? Mathf.random(360f) : angle + Mathf.range(26f) + Mathf.range(26f);
+    }
+
+    /** @return speed multiplier for things that are thrown in this direction. */
+    private static float push(float direction, float angle, boolean directed){
+        return !directed ? 1f : Angles.within(direction, angle, 55f) ? 1.7f : 0.55f;
     }
 
     /** A part gets attached to a block, or removed from it. */
@@ -464,8 +665,9 @@ public class ImpactRenderer{
     }
 
     public void update(){
+        if(!state.isPaused()) updateGlows(radii, Time.delta);
         if(!renderer.enhanced.active()){
-            if(particles.size > 0 || lights.size > 0) clear();
+            if(particles.size > 0 || lights.size > 0 || waves.size > 0 || heats.size > 0 || flash > 0f) clearEnhanced();
             return;
         }
 
@@ -519,6 +721,47 @@ public class ImpactRenderer{
         }
     }
 
+    private static float areaLifetime(float radius){
+        return 14f + Math.min(16f, radius * 0.16f);
+    }
+
+    private void area(float x, float y, float radius, Color color, boolean pulse){
+        for(int i = 0; i < radii.size; i++){
+            var g = radii.items[i];
+            if(g.pulse == pulse && g.time < 6f && Mathf.equal(g.radius, radius) && Mathf.within(x, y, g.x, g.y, Math.min(4f, radius * 0.15f))) return;
+        }
+        if(radii.size >= maxRadii) return;
+
+        glow(radii, maxRadii, x, y, radius, areaLifetime(radius), 0.52f, color);
+        var g = radii.peek();
+        g.pulse = pulse;
+        g.color.lerp(Color.white, 0.28f);
+    }
+
+    public void drawRadii(){
+        if(radii.isEmpty() || !renderer.enableEffects) return;
+        float z = Draw.z(), stroke = Lines.getStroke();
+        Draw.z(Layer.effect + 0.05f);
+        float dim = 1f / (1f + radii.size * 0.045f);
+        for(int i = 0; i < radii.size; i++){
+            var g = radii.items[i];
+            float fade = Mathf.clamp(g.fout() * 2f);
+            float radius = g.radius * Interp.pow2Out.apply(Mathf.clamp(g.fin() / areaTravel));
+            if(radius < 0.1f) continue;
+
+            Draw.color(g.color, g.strength * dim * fade);
+            Lines.stroke(Mathf.clamp(g.radius * 0.025f, 0.65f, 1.5f) * (0.5f + fade * 0.5f));
+            if(g.pulse){
+                Lines.dashCircle(g.x, g.y, radius);
+            }else{
+                Lines.circle(g.x, g.y, radius);
+            }
+        }
+        Lines.stroke(stroke);
+        Draw.color();
+        Draw.z(z);
+    }
+
     void draw(){
         if(soft == null || soft.texture.isDisposed()) soft = atlas.find("circle-shadow");
         if(smokes == null) createSprites();
@@ -558,8 +801,10 @@ public class ImpactRenderer{
             }else if(p.type == debris){
                 float height = Mathf.sin(p.fin() * Mathf.pi) * p.lift;
                 float alpha = Math.min(p.fout() * 5f, 1f), s = p.sizeFrom;
-                Draw.color(0f, 0f, 0f, 0.3f * alpha);
-                Draw.rect(solid, p.x - height * 0.4f, p.y - height * 0.4f, s, s, p.rotation);
+                if(Lod.l2){
+                    Draw.color(0f, 0f, 0f, 0.3f * alpha * Sun.alpha(height));
+                    Draw.rect(glow, p.x + Sun.x(height), p.y + height + Sun.y(height), s * 2f, s * 2f);
+                }
                 Draw.color(p.color, alpha);
                 Draw.rect(solid, p.x, p.y + height, s, s, p.rotation);
             }
@@ -576,11 +821,13 @@ public class ImpactRenderer{
                     float len = Mathf.len(p.vx, p.vy), angle = Mathf.angle(p.vx, p.vy);
                     float w = p.size() * 2.6f, l = w + len * 8f;
                     tmp.set(hot).lerp(p.color, Math.min(fin * 1.8f, 1f));
-                    Draw.color(p.color, 0.5f * fout);
-                    Draw.rect(glow, p.x, p.y, l * 1.5f, w * 2f, angle);
+                    if(Lod.l1 && size < maxParticles / 2){
+                        Draw.color(p.color, 0.5f * fout);
+                        Draw.rect(glow, p.x, p.y, l * 1.5f, w * 2f, angle);
+                    }
                     Draw.color(tmp, Math.min(fout * 2f, 1f));
                     Draw.rect(glow, p.x, p.y, l, w * 0.75f, angle);
-                    Draw.rect(glow, p.x, p.y, l * 0.8f, w * 0.5f, angle);
+                    if(Lod.l2) Draw.rect(glow, p.x, p.y, l * 0.8f, w * 0.5f, angle);
                 }
                 case ember -> {
                     float flicker = 0.7f + Mathf.sin(p.time + p.seed, 2.3f, 0.3f);
@@ -645,7 +892,7 @@ public class ImpactRenderer{
             out[i * 4] = g.x;
             out[i * 4 + 1] = g.y;
             out[i * 4 + 2] = g.radius * Interp.pow2Out.apply(g.fin());
-            out[i * 4 + 3] = g.strength * g.fout() * g.fout();
+            out[i * 4 + 3] = g.strength * g.fout() * Mathf.sqrt(g.fout());
         }
         return count;
     }
@@ -742,6 +989,7 @@ public class ImpactRenderer{
 
     static class Glow{
         float x, y, radius, time, lifetime, strength;
+        boolean pulse;
         final Color color = new Color();
 
         float fin(){

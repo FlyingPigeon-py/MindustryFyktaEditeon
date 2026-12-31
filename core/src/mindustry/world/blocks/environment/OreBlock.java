@@ -74,27 +74,31 @@ public class OreBlock extends OverlayFloor{
         this.mapColor.set(ore.color);
     }
 
+    public static Pixmap withShadow(PixmapRegion base){
+        Pixmap image = new Pixmap(base.width, base.height);
+        float height = Math.max(0f, base.width / (float)tilesize - 1f);
+        int dx = Math.round(Sun.x(height)), dy = Math.round(-Sun.y(height));
+
+        for(int x = 0; x < base.width; x++){
+            for(int y = 0; y < base.height; y++){
+                image.set(x + dx, y + dy, Math.round(base.getA(x, y) * 0.3f));
+            }
+        }
+
+        image.draw(base, true);
+        return image;
+    }
+
     @Override
     @OverrideCallSuper
     public void createIcons(MultiPacker packer){
         for(int i = 0; i < variants; i++){
             //use name (e.g. "ore-copper1"), fallback to "copper1" as per the old naming system
-            PixmapRegion shadow = Core.atlas.has(name + (i + 1)) ?
+            PixmapRegion base = Core.atlas.has(name + (i + 1)) ?
                 packer.get(name + (i + 1)) :
                 packer.get(itemDrop.name + (i + 1));
 
-            Pixmap image = shadow.crop();
-
-            int offset = image.width / tilesize - 1;
-            int shadowColor = Color.rgba8888(0, 0, 0, 0.3f);
-
-            for(int x = 0; x < image.width; x++){
-                for(int y = offset; y < image.height; y++){
-                    if(shadow.getA(x, y) == 0 && shadow.getA(x, y - offset) != 0){
-                        image.setRaw(x, y, shadowColor);
-                    }
-                }
-            }
+            Pixmap image = withShadow(base);
 
             packer.add(PageType.environment, name + (i + 1), image);
 

@@ -3,7 +3,6 @@ package mindustry.entities.bullet;
 import arc.graphics.*;
 import arc.graphics.g2d.*;
 import arc.math.*;
-import arc.util.*;
 import mindustry.content.*;
 import mindustry.entities.*;
 import mindustry.gen.*;
@@ -29,7 +28,7 @@ public class ShrapnelBulletType extends BulletType{
         pierce = true;
         hittable = false;
         absorbable = false;
-        lightOpacity = 0.6f;
+        lightOpacity = 0f;
     }
 
     @Override
@@ -55,17 +54,32 @@ public class ShrapnelBulletType extends BulletType{
     public void draw(Bullet b){
         float realLength = b.fdata, rot = b.rotation();
 
-        Draw.color(fromColor, toColor, b.fin());
-        for(int i = 0; i < (int)(serrations * realLength / length); i++){
-            Tmp.v1.trns(rot, i * serrationSpacing);
-            float sl = Mathf.clamp(b.fout() - serrationFadeOffset) * (serrationSpaceOffset - i * serrationLenScl);
-            Drawf.tri(b.x + Tmp.v1.x, b.y + Tmp.v1.y, serrationWidth, sl, b.rotation() + 90);
-            Drawf.tri(b.x + Tmp.v1.x, b.y + Tmp.v1.y, serrationWidth, sl, b.rotation() - 90);
-        }
-        Drawf.tri(b.x, b.y, width * b.fout(), (realLength + 4f), b.rotation());
-        Drawf.tri(b.x, b.y, width * b.fout(), 10f, b.rotation() + 180f);
-        Draw.reset();
+        if(realLength <= 0f || length <= 0f) return;
 
-        Drawf.light(b.x, b.y, b.x + Angles.trnsx(rot, realLength), b.y + Angles.trnsy(rot, realLength), width * 2.5f * b.fout(), toColor, lightOpacity);
+        float z = Draw.z(), fade = b.fout(), dx = Mathf.cosDeg(rot), dy = Mathf.sinDeg(rot);
+        Draw.z(Math.min(z, Layer.bullet - 1f));
+        Draw.color(fromColor, toColor, b.fin());
+        Draw.alpha(0.6f * fade);
+        Drawf.tri(b.x, b.y, width * 0.22f * fade, realLength, rot);
+
+        int count = Mathf.ceil(serrations * realLength / length);
+        float offset = Mathf.clamp(fade - serrationFadeOffset) * 0.25f;
+        float travel = b.finpow(), spreadScale = Math.min(width / realLength, 0.35f);
+        Draw.alpha(fade * 0.85f);
+        Lines.stroke(serrationWidth * 0.35f * fade);
+        for(int i = 0; i < count; i++){
+            float len = serrationSpacing + Math.max(0f, serrationSpaceOffset - i * serrationLenScl) * offset;
+            for(int side : Mathf.signs){
+                long seed = b.id * 31L + i * 3L + side;
+                float start = realLength * (i + Mathf.randomSeed(seed, 0.8f)) / count;
+                float head = Mathf.lerp(start, realLength, travel);
+                float tail = Math.max(0f, head - len * fade);
+                float spread = side * spreadScale * Mathf.randomSeed(seed + 113L, 0.15f, 0.6f);
+                float vx = dx - dy * spread, vy = dy + dx * spread;
+                Lines.line(b.x + vx * tail, b.y + vy * tail, b.x + vx * head, b.y + vy * head, false);
+            }
+        }
+        Draw.reset();
+        Draw.z(z);
     }
 }

@@ -44,30 +44,34 @@ public class ContinuousLaserBulletType extends ContinuousBulletType{
     public void draw(Bullet b){
         float fout = Mathf.clamp(b.time > b.lifetime - fadeTime ? 1f - (b.time - (lifetime - fadeTime)) / fadeTime : 1f);
         float realLength = Damage.findLength(b, length * fout, laserAbsorb, pierceCap);
-        float rot = b.rotation();
+        if(realLength <= 0f || fout <= 0f || colors.length == 0) return;
+
+        float rot = b.rotation(), front = Math.min(frontLength, realLength);
+        float beamWidth = (width + Mathf.absin(Time.time, oscScl, oscMag)) * fout;
+        float x2 = b.x + Angles.trnsx(rot, realLength), y2 = b.y + Angles.trnsy(rot, realLength);
+        Color tint = colors[Math.max(0, colors.length - 2)];
+        BeamRenderer.glow(b.x, b.y, x2, y2, beamWidth * 2.6f, tint, 0.34f * fout, (Time.time + b.id % 18) % 18f / 18f);
 
         for(int i = 0; i < colors.length; i++){
             Draw.color(Tmp.c1.set(colors[i]).mul(1f + Mathf.absin(Time.time, 1f, 0.1f)));
 
-            float colorFin = i / (float)(colors.length - 1);
+            float colorFin = i / (float)Math.max(colors.length - 1, 1);
             float baseStroke = Mathf.lerp(strokeFrom, strokeTo, colorFin);
-            float stroke = (width + Mathf.absin(Time.time, oscScl, oscMag)) * fout * baseStroke;
+            float stroke = beamWidth * baseStroke;
             float ellipseLenScl = Mathf.lerp(1 - i / (float)(colors.length), 1f, pointyScaling);
 
             Lines.stroke(stroke);
-            Lines.lineAngle(b.x, b.y, rot, Math.max(0, realLength - frontLength), false);
+            if(realLength > front) Lines.lineAngle(b.x, b.y, rot, realLength - front, false);
 
             //back ellipse
             Drawf.flameFront(b.x, b.y, divisions, rot + 180f, backLength, stroke / 2f);
 
             //front ellipse
-            Tmp.v1.trnsExact(rot, Math.max(0, realLength - frontLength));
-            Drawf.flameFront(b.x + Tmp.v1.x, b.y + Tmp.v1.y, divisions, rot, frontLength * ellipseLenScl, stroke / 2f);
+            Tmp.v1.trnsExact(rot, realLength - front);
+            Drawf.flameFront(b.x + Tmp.v1.x, b.y + Tmp.v1.y, divisions, rot, front * ellipseLenScl, stroke / 2f);
         }
 
-        Tmp.v1.trns(b.rotation(), realLength * 1.1f);
-
-        Drawf.light(b.x, b.y, b.x + Tmp.v1.x, b.y + Tmp.v1.y, lightStroke, lightColor, lightOpacity);
+        BeamRenderer.light(b.x, b.y, x2, y2, lightStroke * fout, heals() ? tint : lightColor, lightOpacity * fout);
         Draw.reset();
     }
 

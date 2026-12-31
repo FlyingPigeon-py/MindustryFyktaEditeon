@@ -194,7 +194,7 @@ public class FloorRenderer implements Disposable{
         }
 
         Camera camera = Core.camera;
-        float pad = layer == CacheLayer.canopy ? TerrainRenderer.crownReach : FloorRenderer.pad;
+        float pad = layer == CacheLayer.canopy || layer == CacheLayer.walls ? TerrainRenderer.crownReach : FloorRenderer.pad;
 
         int
             minx = Math.max((int)((camera.position.x - camera.width/2f - pad) / chunkunits), 0),
@@ -320,6 +320,12 @@ public class FloorRenderer implements Disposable{
                         if(tile != null && !(tile.isDarkened() && tile.data >= 5)) terrain.drawWall(tile);
                     }
                 }
+                for(int tilex = cx * chunksize; tilex < (cx + 1) * chunksize; tilex++){
+                    for(int tiley = cy * chunksize; tiley < (cy + 1) * chunksize; tiley++){
+                        Tile tile = world.tile(tilex, tiley);
+                        if(tile != null && !(tile.isDarkened() && tile.data >= 3)) terrain.drawWallTop(tile);
+                    }
+                }
             }
 
             for(int tilex = cx * chunksize; tilex < (cx + 1) * chunksize; tilex++){
@@ -357,7 +363,7 @@ public class FloorRenderer implements Disposable{
             TerrainRenderer.caching = false;
         }
 
-        return createMesh(cx, cy, tilesize/2f);
+        return createMesh(cx, cy, layer == CacheLayer.walls ? TerrainRenderer.crownReach : tilesize/2f);
     }
 
     /** @param reach how far sprites can extend beyond the chunk */

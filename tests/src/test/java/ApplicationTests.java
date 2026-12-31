@@ -10,10 +10,12 @@ import mindustry.content.*;
 import mindustry.core.*;
 import mindustry.core.GameState.*;
 import mindustry.ctype.*;
+import mindustry.entities.bullet.*;
 import mindustry.entities.units.*;
 import mindustry.game.MapObjectives.*;
 import mindustry.game.*;
 import mindustry.gen.*;
+import mindustry.graphics.*;
 import mindustry.io.*;
 import mindustry.maps.*;
 import mindustry.mod.*;
@@ -22,6 +24,7 @@ import mindustry.net.*;
 import mindustry.net.Packets.*;
 import mindustry.type.*;
 import mindustry.world.*;
+import mindustry.world.blocks.defense.turrets.*;
 import mindustry.world.blocks.payloads.*;
 import mindustry.world.blocks.storage.*;
 import mindustry.world.blocks.storage.CoreBlock.*;
@@ -228,6 +231,52 @@ public class ApplicationTests{
         assertNotNull(logic);
         assertNotNull(world);
         assertTrue(content.getContentMap().length > 0);
+    }
+
+    @Test
+    void projectileVisuals(){
+        BulletType copper = ((ItemTurret)Blocks.duo).ammoTypes.get(Items.copper);
+        BulletType shell = ((ItemTurret)Blocks.hail).ammoTypes.get(Items.graphite);
+        BulletType missile = ((ItemTurret)Blocks.swarmer).ammoTypes.get(Items.blastCompound);
+        BulletType flak = ((ItemTurret)Blocks.scatter).ammoTypes.get(Items.lead);
+        BulletType flame = ((ItemTurret)Blocks.scorch).ammoTypes.get(Items.coal);
+        BulletType water = ((LiquidTurret)Blocks.wave).ammoTypes.get(Liquids.water);
+        BulletType plasma = ((ItemTurret)Blocks.smite).ammoTypes.get(Items.surgeAlloy);
+        BulletType laser = UnitTypes.alpha.weapons.first().bullet;
+        BulletType emp = UnitTypes.navanax.weapons.first().bullet;
+
+        assertEquals(ProjectileVisual.kinetic, ProjectileVisual.kind(copper));
+        assertEquals(ProjectileVisual.shell, ProjectileVisual.kind(shell));
+        for(Item item : new Item[]{Items.graphite, Items.silicon, Items.pyratite}){
+            var shot = (ArtilleryBulletType)((ItemTurret)Blocks.hail).ammoTypes.get(item);
+            assertEquals(18.75f, ImpactRenderer.splashRadius(shot));
+        }
+        assertEquals(ProjectileVisual.missile, ProjectileVisual.kind(missile));
+        assertEquals(ProjectileVisual.flak, ProjectileVisual.kind(flak));
+        assertEquals(ProjectileVisual.fire, ProjectileVisual.kind(flame));
+        assertEquals(ProjectileVisual.laser, ProjectileVisual.kind(laser));
+        assertEquals(ProjectileVisual.electric, ProjectileVisual.kind(emp));
+        assertEquals(ProjectileVisual.liquid, ProjectileVisual.kind(water));
+        assertEquals(ProjectileVisual.plasma, ProjectileVisual.kind(plasma));
+
+        BulletType shard = ((ItemTurret)Blocks.scatter).ammoTypes.get(Items.metaglass).fragBullet;
+        assertEquals(ProjectileVisual.fragment, ProjectileVisual.kind(shard));
+        BulletType heavy = ((ItemTurret)Blocks.spectre).ammoTypes.get(Items.thorium);
+        assertEquals(ProjectileVisual.charged, ProjectileVisual.kind(heavy));
+        assertFalse(ProjectileVisual.kind(heavy).matte());
+        assertTrue(ProjectileVisual.kind(copper).matte());
+        assertTrue(ProjectileVisual.kind(copper).streak());
+        assertTrue(ProjectileVisual.kind(heavy).streak());
+        assertTrue(ProjectileVisual.kind(copper).trailLength(copper) > ProjectileVisual.kind(shard).trailLength(shard));
+        assertFalse(ProjectileVisual.kind(laser).matte());
+        assertFalse(ProjectileVisual.kind(plasma).matte());
+
+        for(BulletType type : new BulletType[]{shell, missile, flak, emp}){
+            assertEquals(type.splashDamageRadius, ImpactRenderer.splashRadius(type));
+        }
+        for(BulletType type : new BulletType[]{copper, flame, laser, water, plasma}){
+            assertEquals(0f, ImpactRenderer.splashRadius(type));
+        }
     }
 
     @Test

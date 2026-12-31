@@ -54,26 +54,32 @@ public class TerrainDetails{
         });
         many(tasks, "decor-crystal", 4, 64, (c, i) -> {
             for(int n = 0, count = c.rand.random(2, 5); n < count; n++){
-                c.crystal(c.near(12f), c.near(12f) + 6f, c.rand.random(-150f, -30f), c.rand.random(12f, 25f), c.rand.random(3.5f, 6f), new float[]{0.86f, 0.88f, 0.9f});
+                float angle = c.rand.random(360f), len = n == 0 ? 0f : c.rand.random(8f, 14f), r = c.rand.random(5f, 8.5f);
+                float x = c.size / 2f + Mathf.cosDeg(angle) * len, y = c.size / 2f + Mathf.sinDeg(angle) * len;
+                c.shadow(x, y, r * 0.6f, r * 1.7f, 0.9f);
+                c.gem(x, y, r, angle, n == 0 ? 0.12f : 0.6f, new float[]{0.92f, 0.94f, 0.96f});
             }
         });
 
         float[][] grass = palette("environment", "grass"), moss = palette("environment", "moss"), spore = palette("environment", "spore-moss");
-        many(tasks, "decor-grass", 6, 64, (c, i) -> c.tuft(c.rand.random(5, 8), 12f, 22f, 75f, tone(grass[0], 0.84f), tone(grass[1], i % 2 == 0 ? 1.08f : 0.98f)));
-        many(tasks, "decor-dry-grass", 5, 64, (c, i) -> c.tuft(c.rand.random(4, 7), 11f, 22f, 90f, new float[]{0.55f, 0.44f, 0.28f}, new float[]{0.80f, 0.68f, 0.43f}));
-        many(tasks, "decor-spore-grass", 5, 64, (c, i) -> c.tuft(c.rand.random(4, 7), 11f, 21f, 80f, tone(spore[0], 0.6f), new float[]{0.66f, 0.42f, 0.78f}));
+        many(tasks, "decor-grass", 6, 64, (c, i) -> c.tuft(c.rand.random(5, 8), 12f, 22f, tone(grass[0], 0.84f), tone(grass[1], i % 2 == 0 ? 1.08f : 0.98f)));
+        many(tasks, "decor-dry-grass", 5, 64, (c, i) -> c.tuft(c.rand.random(4, 7), 11f, 22f, new float[]{0.55f, 0.44f, 0.28f}, new float[]{0.80f, 0.68f, 0.43f}));
+        many(tasks, "decor-spore-grass", 5, 64, (c, i) -> c.tuft(c.rand.random(4, 7), 11f, 21f, tone(spore[0], 0.6f), new float[]{0.66f, 0.42f, 0.78f}));
         many(tasks, "decor-reed", 4, 80, (c, i) -> {
-            c.tuft(c.rand.random(5, 7), 20f, 36f, 38f, new float[]{0.24f, 0.33f, 0.16f}, new float[]{0.58f, 0.68f, 0.32f});
+            c.tuft(c.rand.random(6, 8), 20f, 34f, new float[]{0.24f, 0.33f, 0.16f}, new float[]{0.58f, 0.68f, 0.32f});
+            float offset = c.rand.random(360f);
             for(int n = 0; n < 2 + i % 2; n++){
-                float x = c.near(9f), y = c.size / 2f + 4f, lean = c.rand.range(6f), len = c.rand.random(28f, 36f);
-                c.blade(x, y, -90f + lean, len, 1.3f, 0f, new float[]{0.3f, 0.36f, 0.18f}, new float[]{0.5f, 0.52f, 0.26f});
-                c.capsule(x + Mathf.sinDeg(lean) * len, y - len, 2.6f, 5f, new float[]{0.42f, 0.25f, 0.13f});
+                //the heads are closer to the viewer than the leaves
+                float angle = offset + n * 130f + c.rand.range(25f), len = c.rand.random(7f, 16f), x = c.size / 2f + Mathf.cosDeg(angle) * len, y = c.size / 2f + Mathf.sinDeg(angle) * len;
+                c.shadow(x, y, 6f, 6f, 1.2f);
+                c.oval(x, y, 4.8f, 3.4f, angle, new float[]{0.42f, 0.25f, 0.13f});
+                c.disc(x + Mathf.cosDeg(angle) * 1.4f, y + Mathf.sinDeg(angle) * 1.4f, 1.3f, new float[]{0.66f, 0.46f, 0.27f}, 1f);
             }
         });
 
         float[][] petals = {{0.96f, 0.94f, 0.88f}, {0.98f, 0.80f, 0.30f}, {0.72f, 0.56f, 0.95f}, {0.95f, 0.48f, 0.50f}, {0.45f, 0.65f, 0.98f}, {0.96f, 0.94f, 0.88f}};
         many(tasks, "decor-flower", petals.length, 64, (c, i) -> {
-            c.tuft(6, 8f, 14f, 90f, tone(grass[0], 0.7f), grass[1]);
+            c.tuft(6, 8f, 14f, tone(grass[0], 0.7f), grass[1]);
             for(int n = 0, count = c.rand.random(2, 5); n < count; n++) c.flower(c.near(19f), c.near(19f), c.rand.random(4f, 6f), petals[i]);
         });
         many(tasks, "decor-leaves", 4, 72, (c, i) -> c.leaves(c.rand.random(5, 7), 14f, 24f, tone(grass[0], 0.84f), tone(grass[1], 1.06f)));
@@ -100,6 +106,52 @@ public class TerrainDetails{
             c.branch(c.size / 2f - Mathf.cosDeg(angle) * 18f, c.size / 2f - Mathf.sinDeg(angle) * 18f, angle, 34f, 2.6f, 3, new float[]{0.50f, 0.40f, 0.30f});
         });
         many(tasks, "decor-bone", 3, 96, (c, i) -> c.bones(i));
+
+        //larger things; gray ones get their color in the game
+        float[][] wood = {{0.52f, 0.44f, 0.37f}, {0.60f, 0.53f, 0.46f}};
+        many(tasks, "scenery-dead-tree", 4, 256, (c, i) -> c.deadTree(i % 2 == 0 ? 92f : 74f, 5 + i % 2, wood[i % 2]));
+        many(tasks, "scenery-stump", 2, 80, (c, i) -> c.stump(17f + i * 4f, wood[0]));
+        many(tasks, "scenery-log", 3, 192, (c, i) -> c.log(58f + i * 9f, 10f + i * 1.5f, wood[i % 2]));
+        many(tasks, "scenery-rocks", 4, 160, (c, i) -> {
+            float[] gray = {0.78f, 0.78f, 0.78f};
+            for(int n = 0, count = 6 + i; n < count; n++) c.rock(c.near(52f), c.near(46f), c.rand.random(4f, 10f), c.rand.random(0.75f, 1f), gray, 0.8f, false);
+            for(int n = 0, count = 2 + i % 2; n < count; n++) c.rock(c.near(24f), c.near(20f), c.rand.random(16f, 23f), 0.9f, gray, 0.85f, false);
+        });
+        many(tasks, "scenery-ribs", 1, 256, (c, i) -> c.skeleton());
+        glowing(tasks, "scenery-crystals", 4, 144, (c, i) -> {
+            float cx = c.size / 2f, cy = c.size / 2f;
+            c.glow = 0f;
+            for(int n = 0; n < 6; n++) c.rock(c.near(36f), c.near(36f), c.rand.random(4f, 9f), 0.8f, new float[]{0.42f, 0.42f, 0.46f}, 0.8f, false);
+            c.glow = 1f;
+            float[] bright = {0.98f, 0.98f, 0.98f};
+            float offset = c.rand.random(360f);
+            int count = 5 + i % 3;
+            for(int n = 0; n < count; n++){
+                float angle = offset + (n + c.rand.range(0.28f)) * 360f / count, len = c.rand.random(17f, 27f);
+                c.gem(cx + Mathf.cosDeg(angle) * len, cy + Mathf.sinDeg(angle) * len, c.rand.random(8f, 13f), angle, c.rand.random(0.55f, 0.8f), bright);
+            }
+            c.gem(cx, cy, c.rand.random(17f, 20f), offset, 0.16f, bright);
+        });
+        glowing(tasks, "scenery-shrooms", 4, 128, (c, i) -> {
+            var spots = new Seq<float[]>();
+            for(int n = 0, count = 4 + i % 3; n < count; n++) spots.add(new float[]{c.near(34f), c.near(30f), c.rand.random(8f, 18f)});
+            spots.sort(a -> a[2]);
+            for(float[] a : spots) c.glowShroom(a[0], a[1], a[2]);
+        });
+        glowing(tasks, "scenery-lantern", 3, 112, (c, i) -> {
+            c.glow = 0f;
+            c.leaves(6 + i, 22f, 36f, tone(grass[0], 0.62f), tone(grass[1], 0.86f));
+            for(int n = 0, count = 3 + i; n < count; n++){
+                float angle = c.rand.random(360f), len = c.rand.random(8f, 30f), x = c.size / 2f + Mathf.cosDeg(angle) * len, y = c.size / 2f + Mathf.sinDeg(angle) * len, r = c.rand.random(5f, 7.5f);
+                c.glow = 0f;
+                c.shadow(x, y, 4f, r * 1.6f, 0.7f);
+                c.glow = 1f;
+                c.disc(x, y, r, new float[]{0.95f, 0.70f, 0.30f}, 1f);
+                c.disc(x + lx * r * 0.2f, y + ly * r * 0.2f, r * 0.6f, new float[]{1f, 0.93f, 0.66f}, 1f);
+            }
+        });
+        //grows over the edge of cliffs; the wall is at the top
+        many(tasks, "decor-creeper", 5, 128, (c, i) -> c.creeper(20 + i * 3, 26f + i % 3 * 7f, 13f + i % 2 * 5f));
 
         critter(tasks, "critter-wing", 24, c -> {
             c.oval(9f, 7.5f, 9f, 7f, 28f, new float[]{0.32f, 0.3f, 0.3f});
@@ -188,6 +240,24 @@ public class TerrainDetails{
                 build.get(c, index);
                 Pixmap map = c.pixmap();
                 write(name + (index + 1), map, true);
+                map.dispose();
+            });
+        }
+    }
+
+    /** Creates a second sprite that only contains the parts that glow. */
+    static void glowing(Seq<Task> tasks, String name, int count, int size, Build build){
+        for(int i = 0; i < count; i++){
+            int index = i;
+            tasks.add(() -> {
+                Canvas c = new Canvas(size, name + index);
+                c.light = new float[4][size * size];
+                build.get(c, index);
+                Pixmap map = c.pixmap();
+                write(name + (index + 1), map, true);
+                map.dispose();
+                map = c.pixmap(c.light);
+                write(name + "-glow" + (index + 1), map, true);
                 map.dispose();
             });
         }
@@ -318,6 +388,10 @@ public class TerrainDetails{
         final Rand rand;
         /** Colors are multiplied with alpha. */
         final float[][] data;
+        /** If set, parts that glow are also drawn here. */
+        float[][] light;
+        /** How much everything that is drawn next glows. */
+        float glow;
 
         Canvas(int size, String name){
             this.size = size;
@@ -353,6 +427,10 @@ public class TerrainDetails{
             int i = (int)y * size + (int)x;
             for(int k = 0; k < 3; k++) data[k][i] = data[k][i] * (1f - alpha) + Mathf.clamp(c[k] * bright) * alpha;
             data[3][i] = data[3][i] * (1f - alpha) + alpha;
+            if(light != null){
+                for(int k = 0; k < 3; k++) light[k][i] = light[k][i] * (1f - alpha) + Mathf.clamp(c[k] * bright) * alpha * glow;
+                light[3][i] = light[3][i] * (1f - alpha) + alpha * glow;
+            }
         }
 
         float noise(float x, float y){
@@ -373,7 +451,8 @@ public class TerrainDetails{
             around(cx, cy, r + 1f, (x, y) -> put(x, y, c, Mathf.clamp(r + 0.5f - Mathf.len(x - cx, y - cy)) * alpha));
         }
 
-        void shadow(float cx, float cy, float r, float alpha){
+        void shadow(float x0, float y0, float height, float r, float alpha){
+            float cx = x0 - lx * height, cy = y0 - ly * height;
             around(cx, cy, r, (x, y) -> put(x, y, black, Mathf.clamp((r * 0.62f - Mathf.len(x - cx, (y - cy) * 1.3f)) / 3f + 0.5f) * alpha * 0.24f));
         }
 
@@ -399,8 +478,8 @@ public class TerrainDetails{
             float[] base = max > 0.82f ? tone(color, 0.82f / max) : color;
 
             //contact shadow, away from the sun
-            float offsetShadow = r > 24f ? 0.11f : 0.24f, sx = -r * offsetShadow, sy = r * offsetShadow * 1.1f, soft = 1f;
-            around(cx + sx, cy + sy, r * 1.5f, (x, y) -> {
+            float height = r * 0.35f, sx = -lx * height, sy = -ly * height, soft = 1f;
+            if(r <= 24f) around(cx + sx, cy + sy, r * 1.5f, (x, y) -> {
                 float d = -999f;
                 for(int i = 0; i < outer; i++) d = Math.max(d, (x - cx - sx) * nx[i] + (y - cy - sy) * ny[i] - h[i] / slope[i]);
                 d = Math.max(d, Mathf.len(x - cx - sx, y - cy - sy) - limit);
@@ -437,20 +516,6 @@ public class TerrainDetails{
             });
         }
 
-        /** A long crystal that grows into a direction. */
-        void crystal(float bx, float by, float angle, float len, float wide, float[] color){
-            float ax = Mathf.cosDeg(angle), ay = Mathf.sinDeg(angle);
-            shadow(bx - 3f, by + 3f, wide * 2.4f, 0.4f);
-            around(bx + ax * len / 2f, by + ay * len / 2f, len, (x, y) -> {
-                float along = (x - bx) * ax + (y - by) * ay, across = (x - bx) * -ay + (y - by) * ax;
-                float limit = wide * Mathf.clamp((len - along) / (len * 0.35f)) * Mathf.clamp(0.75f + along / len * 0.4f);
-                float cover = Mathf.clamp(limit - Math.abs(across) + 0.5f) * Mathf.clamp(along + 1.5f) * Mathf.clamp(len - along + 0.5f);
-                if(cover <= 0f) return;
-                float side = Math.signum(across + wide * 0.2f) * (-ay * lx + ax * ly);
-                put(x, y, color, 0.92f + side * 0.18f, cover * 0.95f);
-            });
-        }
-
         /** A curved leaf that gets thinner towards its end. */
         void blade(float bx, float by, float angle, float len, float wide, float bend, float[] base, float[] tip){
             float x = bx, y = by;
@@ -465,22 +530,24 @@ public class TerrainDetails{
             }
         }
 
-        void tuft(int count, float from, float to, float spread, float[] base, float[] tip){
-            float cx = size / 2f, cy = size / 2f + to * 0.35f;
-            shadow(cx - 3f, cy + 1f, to * 0.75f, 0.42f);
-            var order = new Seq<float[]>();
-            for(int i = 0; i < count; i++) order.add(new float[]{rand.range(to * 0.36f), rand.range(to * 0.16f), rand.range(spread * 0.5f), rand.random(from, to), rand.random(0.82f, 1.15f)});
-            order.sort(o -> o[1]);
-            for(float[] o : order){
-                float lean = o[2] + o[0] * 1.4f;
-                blade(cx + o[0], cy + o[1], -90f + lean, o[3], 3f, lean * 0.9f, tone(base, o[4] > 1f ? 1f : 0.86f), tone(tip, o[4] > 1f ? 1f : 0.86f));
+        /** Grass from above: blades that lean away from the center in all directions. */
+        void tuft(int count, float from, float to, float[] base, float[] tip){
+            float cx = size / 2f, cy = size / 2f, offset = rand.random(360f);
+            count = count * 3 / 2;
+            shadow(cx, cy, 3.2f, to * 0.95f, 0.5f);
+            for(int layer = 0; layer < 2; layer++){
+                for(int i = 0; i < count; i++){
+                    float angle = offset + (i + layer * 0.5f + rand.range(0.3f)) * 360f / count, len = rand.random(from, to) * (layer == 0 ? 0.86f : 0.5f);
+                    float light = (layer == 0 ? 0.88f : 1.02f) + (Mathf.cosDeg(angle) * lx + Mathf.sinDeg(angle) * ly) * 0.08f;
+                    blade(cx + Mathf.cosDeg(angle) * 1.5f, cy + Mathf.sinDeg(angle) * 1.5f, angle, len, 2.7f, rand.range(46f), tone(base, light), tone(tip, light));
+                }
             }
         }
 
         /** A plant seen from above, with wide leaves in all directions. */
         void leaves(int count, float from, float to, float[] dark, float[] light){
             float cx = size / 2f, cy = size / 2f, offset = rand.random(360f);
-            shadow(cx - 4f, cy + 4f, to * 1.25f, 0.45f);
+            shadow(cx, cy, 5.6f, to * 1.25f, 0.45f);
             for(int layer = 0; layer < 2; layer++){
                 for(int i = 0; i < count; i++){
                     float angle = offset + (i + layer * 0.5f) * 360f / count + rand.range(12f), len = rand.random(from, to) * (layer == 0 ? 1f : 0.62f);
@@ -500,7 +567,7 @@ public class TerrainDetails{
         void flower(float cx, float cy, float r, float[] color){
             int count = rand.random(5, 6);
             float offset = rand.random(360f);
-            shadow(cx - 1.5f, cy + 2f, r * 1.5f, 0.45f);
+            shadow(cx, cy, 2.5f, r * 1.5f, 0.45f);
             for(int i = 0; i < count; i++){
                 float ax = Mathf.cosDeg(offset + i * 360f / count), ay = Mathf.sinDeg(offset + i * 360f / count);
                 disc(cx + ax * r * 0.6f, cy + ay * r * 0.6f, r * 0.42f, tone(color, 0.86f + (ax * lx + ay * ly) * 0.16f), 1f);
@@ -510,7 +577,7 @@ public class TerrainDetails{
 
         /** A sphere with an uneven surface. */
         void fluff(float cx, float cy, float r, float[] color){
-            shadow(cx - r * 0.3f, cy + r * 0.35f, r * 1.4f, 0.4f);
+            shadow(cx, cy, r * 0.46f, r * 1.4f, 0.4f);
             around(cx, cy, r + 2f, (x, y) -> {
                 float dx = x - cx, dy = y - cy, top = Mathf.clamp(r * 0.72f - Mathf.len(dx - lx * r * 0.24f, dy - ly * r * 0.24f) + 0.5f);
                 put(x, y, color, Mathf.lerp(0.86f, 1.06f, top), Mathf.clamp(r - Mathf.len(dx, dy) + 0.5f));
@@ -518,7 +585,7 @@ public class TerrainDetails{
         }
 
         void mushroom(float cx, float cy, float r, float[] color){
-            shadow(cx - r * 0.45f, cy + r * 0.55f, r * 1.5f, 0.55f);
+            shadow(cx, cy, r * 0.71f, r * 1.5f, 0.55f);
             around(cx, cy, r + 1f, (x, y) -> {
                 float dx = (x - cx) / r, dy = (y - cy) / r, d = Mathf.len(dx, dy);
                 float cover = Mathf.clamp((1f - d) * r + 0.5f), lit = dx * lx + dy * ly;
@@ -531,7 +598,7 @@ public class TerrainDetails{
         }
 
         void shell(float cx, float cy, float r, float angle, float[] color){
-            shadow(cx - 1.5f, cy + 2f, r * 1.4f, 0.45f);
+            shadow(cx, cy, 2.5f, r * 1.4f, 0.45f);
             around(cx, cy, r + 1f, (x, y) -> {
                 float ax = Mathf.cosDeg(angle), ay = Mathf.sinDeg(angle);
                 float along = (x - cx) * ax + (y - cy) * ay + r * 0.7f, across = (x - cx) * -ay + (y - cy) * ax;
@@ -543,13 +610,13 @@ public class TerrainDetails{
 
         void star(float cx, float cy, float r, float[] color){
             float offset = rand.random(360f);
-            shadow(cx - 2f, cy + 2.5f, r * 1.2f, 0.35f);
+            shadow(cx, cy, 3.2f, r * 1.2f, 0.35f);
             for(int i = 0; i < 5; i++) blade(cx, cy, offset + i * 72f, r * 1.2f, 3.3f, 14f, color, tone(color, 1.1f));
             for(int i = 0; i < 5; i++) for(int n = 1; n < 4; n++) disc(cx + Mathf.cosDeg(offset + i * 72f) * n * 2.7f, cy + Mathf.sinDeg(offset + i * 72f) * n * 2.7f, 0.6f, white, 0.6f);
         }
 
         void lily(float cx, float cy, float r, float cut, float[] color){
-            shadow(cx - 2f, cy + 3f, r * 1.3f, 0.4f);
+            shadow(cx, cy, 3.6f, r * 1.3f, 0.4f);
             around(cx, cy, r + 1f, (x, y) -> {
                 float dx = x - cx, dy = y - cy, d = Mathf.len(dx, dy);
                 float a = Math.abs(Mathf.mod(Mathf.atan2(dx, dy) * Mathf.radDeg - cut + 180f, 360f) - 180f);
@@ -596,13 +663,13 @@ public class TerrainDetails{
                 blade(c - 30f, c + 3f, 0f, 60f, 3f, -8f, color, tone(color, 0.85f));
                 for(int i = 0; i < 6; i++){
                     float x = c - 22f + i * 9f, len = 22f - Math.abs(i - 2) * 3f;
-                    shadow(x - 3f, c - len * 0.4f + 5f, 7f, 0.25f);
+                    shadow(x, c - len * 0.4f, 5.8f, 7f, 0.25f);
                     blade(x, c + 1f, -72f, len, 1.9f, -50f, color, tone(color, 0.95f));
                     blade(x, c + 4f, 72f, len * 0.8f, 1.9f, 50f, tone(color, 0.9f), tone(color, 0.8f));
                 }
             }else if(kind == 1){
                 //skull
-                shadow(c - 4f, c + 6f, 24f, 0.5f);
+                shadow(c, c, 7.2f, 24f, 0.5f);
                 around(c, c, 22f, (x, y) -> {
                     float dx = x - c, dy = y - c;
                     float w = dy < 2f ? 13f : 13f - (dy - 2f) * 0.45f;
@@ -620,7 +687,7 @@ public class TerrainDetails{
                 for(int i = 0; i < 3; i++){
                     float x = near(20f), y = near(20f), angle = rand.random(360f), len = rand.random(16f, 24f);
                     float ax = Mathf.cosDeg(angle), ay = Mathf.sinDeg(angle);
-                    shadow(x + ax * len / 2f - 2f, y + ay * len / 2f + 3f, len * 0.6f, 0.3f);
+                    shadow(x + ax * len / 2f, y + ay * len / 2f, 3.6f, len * 0.6f, 0.3f);
                     for(int s = 0; s <= len; s++) disc(x + ax * s, y + ay * s, 1.9f, tone(color, 0.92f), 1f);
                     for(int e = 0; e < 2; e++) for(int k = -1; k <= 1; k += 2) disc(x + ax * len * e - ay * k * 2f, y + ay * len * e + ax * k * 2f, 2.7f, color, 1f);
                 }
@@ -685,7 +752,7 @@ public class TerrainDetails{
         /** A conifer with uneven branches, to be placed next to others. Every ring uses one of the tones. */
         void crown(float full, int branches, float[][] tones){
             float c = size / 2f;
-            shadow(c - 6f, c + 8f, full * 1.5f, 1f);
+            shadow(c, c, 10f, full * 1.5f, 1f);
             for(int k = 0; k < tones.length; k++){
                 float t = k / (float)(tones.length - 1), r = full * (1f - Mathf.pow(t, 1.25f) * 0.74f), px = c + lx * t * 7f, py = c + ly * t * 7f;
                 if(k > 0) around(px - 3f, py + 4f, r, (x, y) -> put(x, y, black, Mathf.clamp(r * 0.82f - Mathf.len(x - px + 3f, y - py - 4f) + 0.5f) * 0.15f));
@@ -712,7 +779,7 @@ public class TerrainDetails{
         /** A round bush made of leaves. */
         void bush(float full, float[] dark, float[] light){
             float c = size / 2f;
-            shadow(c - 6f, c + 7f, full * 1.6f, 1.2f);
+            shadow(c, c, 9.2f, full * 1.6f, 1.2f);
             for(int k = 0; k < 4; k++){
                 float t = k / 3f, r = full * (1f - t * 0.78f), px = c + lx * t * 5f, py = c + ly * t * 5f;
                 float[] flat = mix(dark, light, t);
@@ -727,7 +794,170 @@ public class TerrainDetails{
             }
         }
 
+        /** A tree without leaves, seen from above. */
+        void deadTree(float len, int count, float[] color){
+            float c = size / 2f, offset = rand.random(360f);
+            for(int i = 0; i < count; i++) limb(c, c, offset + (i + rand.range(0.22f)) * 360f / count, len * rand.random(0.72f, 1.08f), 8f, 3, tone(color, rand.random(0.86f, 1f)));
+            disc(c, c, 10.5f, tone(color, 0.8f), 1f);
+            disc(c + lx * 2.5f, c + ly * 2.5f, 7f, tone(color, 1.1f), 1f);
+            //broken off at the top
+            disc(c + lx * 2.5f, c + ly * 2.5f, 3.6f, tone(color, 0.68f), 1f);
+        }
+
+        /** A crooked branch in two flat tones, which splits up towards its end. */
+        void limb(float x, float y, float angle, float len, float wide, int depth, float[] color){
+            int steps = (int)len, split = (int)(steps * rand.random(0.38f, 0.55f)), side = rand.chance(0.5f) ? 1 : -1;
+            float bend = rand.range(0.7f);
+            var children = new Seq<float[]>();
+            for(int s = 0; s < steps; s++){
+                float w = Math.max(wide * (1f - s / (float)steps * 0.72f), 0.9f);
+                disc(x, y, w, tone(color, 0.78f), 1f);
+                disc(x + lx * w * 0.3f, y + ly * w * 0.3f, w * 0.62f, tone(color, 1.12f), 1f);
+                if(depth > 0 && (s == split || s == (int)(steps * 0.74f))){
+                    children.add(new float[]{x, y, angle + side * rand.random(32f, 52f), len * rand.random(0.36f, 0.52f), w * 0.72f});
+                    side = -side;
+                    angle += side * 9f;
+                }
+                if(s % 14 == 0) bend = rand.range(1.1f);
+                angle += bend;
+                x += Mathf.cosDeg(angle);
+                y += Mathf.sinDeg(angle);
+            }
+            for(float[] b : children) limb(b[0], b[1], b[2], b[3], b[4], depth - 1, color);
+        }
+
+        void stump(float r, float[] color){
+            float c = size / 2f, offset = rand.random(360f);
+            for(int i = 0; i < 6; i++) blade(c, c, offset + i * 60f + rand.range(14f), r * rand.random(1.35f, 1.7f), r * 0.36f, rand.range(20f), tone(color, 0.72f), tone(color, 0.8f));
+            disc(c, c, r, tone(color, 0.78f), 1f);
+            float px = c + lx * 1.5f, py = c + ly * 1.5f;
+            float[] cut = mix(color, new float[]{0.86f, 0.72f, 0.52f}, 0.6f);
+            disc(px, py, r * 0.84f, cut, 1f);
+            for(int i = 0; i < 3; i++){
+                float ring = r * (0.62f - i * 0.2f);
+                disc(px, py, ring, tone(cut, 0.84f), 1f);
+                disc(px, py, ring - 1.6f, cut, 1f);
+            }
+        }
+
+        /** A fallen trunk; lies along the x axis. */
+        void log(float half, float r, float[] color){
+            float c = size / 2f, seed = rand.random(100f);
+            float[] moss = {0.42f, 0.52f, 0.30f};
+            for(int i = 0; i < 3; i++) limb(c - half * rand.random(0.1f, 0.75f), c, (i % 2 == 0 ? -1 : 1) * rand.random(38f, 62f), rand.random(20f, 34f), 3.6f, 1, tone(color, 0.95f));
+            around(c, c, half + r, (x, y) -> {
+                float along = x - c, across = y - c + Mathf.sin(along / 21f + seed) * 1.6f, w = r * (1f - (along + half) / half * 0.12f);
+                float d = Math.max(Math.abs(along) - half + noise(across / 3f + seed, 1f) * 5f, Math.abs(across) - w);
+                float cover = Mathf.clamp(0.5f - d);
+                if(cover <= 0f) return;
+                float tone = across * ly > w * 0.25f ? 1.12f : across * ly < -w * 0.45f ? 0.76f : 0.95f;
+                //bark
+                if(noise(along / 13f + seed, across / 2.2f + 40f) > 0.72f) tone *= 0.84f;
+                put(x, y, noise(along / 11f + seed * 2f, across / 9f) > 0.66f && across * ly > -w * 0.2f ? mix(color, moss, 0.75f) : color, tone, cover);
+            });
+            float[] cut = mix(color, new float[]{0.86f, 0.72f, 0.52f}, 0.6f);
+            oval(c + half - 1f, c, r * 0.42f, r * 0.8f, 0f, cut);
+            oval(c + half - 1f, c, r * 0.22f, r * 0.44f, 0f, tone(cut, 0.82f));
+        }
+
+        /** Remains of something very large. */
+        void skeleton(){
+            float[] color = {0.93f, 0.89f, 0.79f};
+            float c = size / 2f;
+            for(int i = 0; i < 9; i++){
+                float x = c - 62f + i * 15f, len = 50f - Math.abs(i - 3) * 5f;
+                blade(x, c, -76f, len, 4f, -62f, tone(color, 0.98f), color);
+                blade(x, c, 76f, len * (i == 5 ? 0.45f : 0.94f), 4f, 62f, tone(color, 0.84f), tone(color, 0.88f));
+            }
+            for(int i = 0; i < 15; i++){
+                float x = c - 78f + i * 11f, r = 6.2f - Math.abs(i - 5) * 0.32f;
+                disc(x, c + Mathf.sin(i * 0.5f) * 3f, r, tone(color, 0.8f), 1f);
+                disc(x + lx, c + ly + Mathf.sin(i * 0.5f) * 3f, r * 0.7f, tone(color, 1.04f), 1f);
+            }
+            //skull
+            float sx = c - 98f;
+            oval(sx, c, 21f, 15f, 0f, color);
+            oval(sx - 16f, c, 11f, 8.5f, 0f, tone(color, 0.95f));
+            float[] hole = {0.27f, 0.22f, 0.18f};
+            for(int k = -1; k <= 1; k += 2){
+                disc(sx + 2f, c + k * 7f, 4f, hole, 1f);
+                blade(sx + 13f, c + k * 11f, k * 52f, 24f, 4f, k * 60f, tone(color, 0.9f), tone(color, 0.8f));
+            }
+        }
+
+        /** A six-sided crystal from above. Its tip points towards the viewer, or to the side if it leans. */
+        void gem(float cx, float cy, float r, float angle, float lean, float[] color){
+            float ax = Mathf.cosDeg(angle), ay = Mathf.sinDeg(angle), turn = rand.random(60f), stretch = 1f + lean * 0.75f;
+            float[] px = new float[6], py = new float[6];
+            for(int i = 0; i < 6; i++){
+                float a = turn + i * 60f + rand.range(9f), along = Mathf.cosDeg(a) * r * stretch, across = Mathf.sinDeg(a) * r;
+                px[i] = cx + ax * along - ay * across;
+                py[i] = cy + ay * along + ax * across;
+            }
+            float tx = cx + ax * r * lean, ty = cy + ay * r * lean;
+            around(cx, cy, r * 2f, (x, y) -> {
+                float edge = 999f;
+                int side = 0;
+                float along = 0f;
+                for(int i = 0; i < 6; i++){
+                    int n = (i + 1) % 6;
+                    float ex = px[n] - px[i], ey = py[n] - py[i], len = Mathf.len(ex, ey), nx = ey / len, ny = -ex / len;
+                    edge = Math.min(edge, (px[i] - x) * nx + (py[i] - y) * ny);
+                    //every side is a triangle between the border and the tip
+                    float part = ((x - tx) * nx + (y - ty) * ny) / ((px[i] - tx) * nx + (py[i] - ty) * ny);
+                    if(part > along){
+                        along = part;
+                        side = i;
+                    }
+                }
+                float cover = Mathf.clamp(edge + 0.5f);
+                if(cover <= 0f) return;
+                int n = (side + 1) % 6;
+                float ex = px[n] - px[side], ey = py[n] - py[side], len = Mathf.len(ex, ey), light = (ey * lx - ex * ly) / len;
+                //a small flat area at the tip
+                float tone = along < 0.3f ? 1f : light > 0.45f ? 0.92f : light > -0.1f ? 0.79f : light > -0.6f ? 0.66f : 0.55f;
+                put(x, y, color, tone, cover);
+            });
+        }
+
+        void glowShroom(float cx, float cy, float r){
+            glow = 0f;
+            shadow(cx, cy, r * 0.6f, r * 1.6f, 1.5f);
+            disc(cx, cy, r, new float[]{0.46f, 0.46f, 0.5f}, 1f);
+            glow = 0.55f;
+            disc(cx + lx * r * 0.1f, cy + ly * r * 0.1f, r * 0.86f, new float[]{0.72f, 0.72f, 0.74f}, 1f);
+            glow = 1f;
+            int count = r > 12f ? 6 : 4;
+            float offset = rand.random(360f);
+            for(int i = 0; i < count; i++){
+                float angle = offset + i * 360f / count;
+                disc(cx + Mathf.cosDeg(angle) * r * 0.58f, cy + Mathf.sinDeg(angle) * r * 0.58f, r * rand.random(0.11f, 0.17f), white, 1f);
+            }
+            disc(cx + lx * r * 0.1f, cy + ly * r * 0.1f, r * 0.27f, white, 1f);
+        }
+
+        /** A plant that creeps over an edge, seen from above. The edge is horizontal and goes through the center. */
+        void creeper(int count, float wide, float reach){
+            float c = size / 2f;
+            var leaves = new Seq<float[]>();
+            for(int i = 0; i < count; i++){
+                float x = rand.range(1f), y = rand.random(-0.45f, 1f) * (1f - x * x * 0.7f);
+                leaves.add(new float[]{c + x * wide, c + y * reach, rand.random(4.2f, 6.6f) * (1f - Math.abs(y) * 0.25f), rand.random(360f), rand.random(0.74f, 1f)});
+            }
+            for(float[] l : leaves) shadow(l[0], l[1], 4f, l[2] * 2f, 0.55f);
+            //darker leaves are further down
+            leaves.sort(l -> l[4]);
+            for(float[] l : leaves){
+                float[] color = {l[4], l[4], l[4]};
+                oval(l[0], l[1], l[2], l[2] * 0.62f, l[3], color);
+            }
+        }
+
         Pixmap pixmap(){
+            return pixmap(data);
+        }
+
+        Pixmap pixmap(float[][] data){
             Pixmap map = new Pixmap(size, size);
             for(int i = 0; i < size * size; i++){
                 float a = data[3][i];

@@ -27,12 +27,17 @@ public class LaserBoltBulletType extends BasicBulletType{
 
     @Override
     public void draw(Bullet b){
-        super.draw(b);
+        drawTrail(b);
+        drawParts(b);
+        Draw.color(backColor, 0.26f);
+        Lines.stroke(width * 2.1f);
+        Lines.lineAngleCenter(b.x, b.y, b.rotation(), height);
         Draw.color(backColor);
         Lines.stroke(width);
         Lines.lineAngleCenter(b.x, b.y, b.rotation(), height);
         Draw.color(frontColor);
-        Lines.lineAngleCenter(b.x, b.y, b.rotation(), height / 2f);
+        Lines.stroke(width * 0.56f);
+        Lines.lineAngleCenter(b.x, b.y, b.rotation(), height * 0.88f);
         Draw.reset();
     }
 }

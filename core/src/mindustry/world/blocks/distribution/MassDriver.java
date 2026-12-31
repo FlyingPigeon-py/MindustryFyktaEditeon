@@ -238,12 +238,10 @@ public class MassDriver extends Block{
 
             Draw.z(Layer.turret);
 
-            Drawf.shadow(region,
-            x + Angles.trnsx(rotation + 180f, reloadCounter * knockback) - (size / 2),
-            y + Angles.trnsy(rotation + 180f, reloadCounter * knockback) - (size / 2), rotation - 90);
-            Draw.rect(region,
-            x + Angles.trnsx(rotation + 180f, reloadCounter * knockback),
-            y + Angles.trnsy(rotation + 180f, reloadCounter * knockback), rotation - 90);
+            float tx = x + Angles.trnsx(rotation + 180f, reloadCounter * knockback),
+                ty = y + Angles.trnsy(rotation + 180f, reloadCounter * knockback);
+            Drawf.sunShadow(region, tx, ty, rotation - 90, size * 0.7f);
+            Draw.rect(region, tx, ty, rotation - 90);
         }
 
         @Override

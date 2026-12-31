@@ -67,10 +67,24 @@ public class PointLaserBulletType extends BulletType{
     public void draw(Bullet b){
         super.draw(b);
 
-        Draw.color(color);
-        Drawf.laser(laser, laserEnd, b.x, b.y, b.aimX, b.aimY, b.fslope() * (1f - oscMag + Mathf.absin(Time.time, oscScl, oscMag)));
+        float scale = b.fslope() * (1f - oscMag + Mathf.absin(Time.time, oscScl, oscMag));
+        scale = Math.min(scale, b.dst(b.aimX, b.aimY) * 0.2f);
+        if(scale <= 0f) return;
 
+        BeamRenderer.glow(b.x, b.y, b.aimX, b.aimY, 13f * scale, hitColor, 0.26f * scale, (Time.time + b.id % 12) % 12f / 12f);
+        Draw.color(color);
+        Drawf.laser(laser, laserEnd, laserEnd, b.x, b.y, b.aimX, b.aimY, scale, false);
+        if(beamEffectSize > 0f){
+            Draw.color(hitColor, Color.white, 0.8f);
+            Fill.circle(b.aimX, b.aimY, beamEffectSize * 0.65f * scale);
+        }
         Draw.reset();
+    }
+
+    @Override
+    public void drawLight(Bullet b){
+        float scale = b.fslope();
+        BeamRenderer.light(b.x, b.y, b.aimX, b.aimY, 24f * scale, hitColor, lightOpacity * scale);
     }
 
     @Override

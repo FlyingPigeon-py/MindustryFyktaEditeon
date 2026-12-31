@@ -238,7 +238,7 @@ public class BuildTurret extends BaseTurret{
 
             Draw.z(Layer.turret);
 
-            Drawf.shadow(region, x - elevation, y - elevation, rotation - 90);
+            Drawf.sunShadow(region, x, y, rotation - 90, elevation * 1.4f);
             Draw.rect(region, x, y, rotation - 90);
 
             if(glowRegion.found()){

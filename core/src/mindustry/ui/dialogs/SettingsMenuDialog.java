@@ -614,10 +614,12 @@ public class SettingsMenuDialog extends BaseDialog{
         graphics.checkPref("terrain", true, b -> {
             if(state.isGame()) renderer.blocks.floor.reload();
         });
+        graphics.checkPref("scenery", true);
         graphics.checkPref("wildlife", true);
         graphics.checkPref("flyby", true);
         graphics.checkPref("enhancedgraphics", !mobile);
         graphics.sliderPref("enhancedscale", 100, 50, 100, 5, i -> i + "%");
+        graphics.checkPref("enhancedautoscale", true);
         graphics.checkPref("enhancedlighting", true);
         graphics.checkPref("enhanceddistortion", true);
         graphics.checkPref("enhancedgrading", true);

@@ -9,6 +9,7 @@ varying highp vec2 v_world;
 uniform highp sampler2D u_texture;
 uniform sampler2D u_noise;
 uniform highp float u_time;
+uniform highp vec2 u_sun;
 
 void main(){
     vec4 tex = texture2D(u_texture, v_texCoords);
@@ -35,7 +36,10 @@ void main(){
     }
 
     //things below the surface of a liquid are always a bit transparent; has to match Floor#overlayAlpha
-    float opacity = v_color.a * (type > 6.5 ? 0.65 : 1.0);
+    float opacity = v_color.a * (type > 6.5 && type < 8.5 ? 0.65 : 1.0);
+
+    //the upper level of walls catches more light
+    if(type > 9.5) color *= 1.07;
 
     //fully covered
     if(weight > 0.995){
@@ -46,14 +50,20 @@ void main(){
     float n = (texture2D(u_noise, v_world / 210.0).g - 0.5) * 1.5 + (texture2D(u_noise, v_world / 120.0 + 0.61).r - 0.5) * 0.5;
     //shores have foam next to them, so straight ones would look like lines
     if(type > 2.5 && type < 5.5) n = n * 1.8 + (texture2D(u_noise, v_world / 58.0 + 0.23).b - 0.5) * 1.3;
-    float w = weight + n * (type > 5.5 && type < 6.5 ? 1.7 : 2.6) * weight * (1.0 - weight);
+    float w = weight + n * (type > 5.5 && type < 6.5 || type > 9.5 ? 1.7 : 2.6) * weight * (1.0 - weight);
+
+    float facing = 0.0;
+    #ifndef GL_ES
+    vec2 slope = vec2(dFdx(w), dFdy(w));
+    facing = dot(-slope / max(length(slope), 0.0001), u_sun);
+    #endif
 
     if(type < 1.5){
         //one kind of ground over another
         float a = smoothstep(0.47, 0.53, w);
-        float shadow = smoothstep(0.36, 0.40, w) * 0.16;
+        float shadow = smoothstep(0.36, 0.40, w) * (0.09 - facing * 0.07);
         float total = a + shadow * (1.0 - a);
-        color *= 1.0 + 0.07 * a * (1.0 - smoothstep(0.62, 0.66, w));
+        color *= 1.0 + 0.07 * facing * a * (1.0 - smoothstep(0.62, 0.66, w));
         gl_FragColor = vec4(color * a / max(total, 0.001), total * v_color.a);
     }else if(type < 2.5){
         //liquids get deeper slowly
@@ -86,7 +96,10 @@ void main(){
             color *= mix(0.6, 1.0, smoothstep(0.5, 0.85, w));
             gl_FragColor = vec4(color * a / max(total, 0.001), total * v_color.a);
         }
-    }else if(type > 6.5){
+    }else if(type > 8.5 && type < 9.5){
+        //patches of similar ground, with a softer border than between different kinds
+        gl_FragColor = vec4(color, smoothstep(0.44, 0.56, w) * v_color.a);
+    }else if(type > 6.5 && type < 8.5){
         //stone has a visible edge, shallow water gets deeper slowly
         gl_FragColor = vec4(color, (type > 7.5 ? smoothstep(0.12, 0.88, w) : smoothstep(0.40, 0.58, w)) * opacity);
     }else{
@@ -94,14 +107,13 @@ void main(){
         float a = smoothstep(0.40, 0.45, w);
         float rim = 1.0 - smoothstep(0.42, 0.80, w);
         #ifndef GL_ES
-        vec2 slope = vec2(dFdx(w), dFdy(w));
-        float facing = dot(-slope / max(length(slope), 0.0001), vec2(0.62, 0.78));
         rim = 1.0 - smoothstep(0.56, 0.62, w);
         color *= 1.0 + rim * smoothstep(-0.12, 0.12, facing) * 0.32 - rim * 0.18;
         #else
         color *= 1.0 - rim * 0.25;
         #endif
-        float shadow = smoothstep(0.24, 0.29, w) * 0.24;
+        //also falls on buildings, as walls are above them
+        float shadow = smoothstep(0.17, 0.30, w) * (0.17 - facing * 0.13);
         float total = a + shadow * (1.0 - a);
         gl_FragColor = vec4(color * a / max(total, 0.001), total * v_color.a);
     }

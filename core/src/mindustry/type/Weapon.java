@@ -228,7 +228,8 @@ public class Weapon implements Cloneable{
         wy = unit.y + Angles.trnsy(rotation, x, y) + Angles.trnsy(weaponRotation, 0, -realRecoil);
 
         if(shadow > 0){
-            Drawf.shadow(wx, wy, shadow);
+            float height = shadow * 0.08f;
+            Drawf.shadow(wx + Sun.x(height), wy + Sun.y(height), shadow, Sun.alpha(height));
         }
 
         if(top){
@@ -519,9 +520,7 @@ public class Weapon implements Cloneable{
 
         if(mount.allowShootEffects){
             ejectEffect.at(mountX, mountY, angle * Mathf.sign(this.x));
-            bullet.shootEffect.at(bulletX, bulletY, angle, bullet.hitColor, unit);
-            bullet.smokeEffect.at(bulletX, bulletY, angle, bullet.hitColor, unit);
-            ImpactRenderer.shoot(bullet, bulletX, bulletY, angle);
+            ImpactRenderer.shoot(bullet, bulletX, bulletY, angle, bullet.shootEffect, bullet.smokeEffect, unit);
         }
 
         unit.vel.add(Tmp.v1.trns(shootAngle + 180f, bullet.recoil));

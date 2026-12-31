@@ -143,7 +143,7 @@ public abstract class BlockProducer extends PayloadBlock{
 
             var recipe = recipe();
             if(recipe != null){
-                Drawf.shadow(x, y, recipe.size * tilesize * 2f, progress / recipe.buildTime);
+                Drawf.sunShadow(recipe.fullIcon, x, y, recipe.rotate ? rotdeg() : 0f, recipe.size * 0.7f, progress / recipe.buildTime);
                 Draw.draw(Layer.blockBuilding, () -> {
                     Draw.color(Pal.accent);
 

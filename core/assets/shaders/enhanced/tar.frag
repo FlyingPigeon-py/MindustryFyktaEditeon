@@ -4,6 +4,7 @@ uniform sampler2D u_texture;
 uniform sampler2D u_noise;
 
 uniform vec2 u_campos;
+uniform vec2 u_sun;
 uniform vec2 u_resolution;
 uniform float u_time;
 
@@ -23,7 +24,7 @@ void main(){
 
     vec3 color = orig.rgb * vec3(0.80, 0.80, 0.90) * (0.8 + h * 0.4);
     //oily sheen
-    float gloss = smoothstep(0.0, 0.11, dot(slope, vec2(0.68, 0.73)));
+    float gloss = smoothstep(0.0, 0.11, dot(slope, u_sun));
     vec3 film = 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + h * 22.0);
     color += (vec3(0.10, 0.10, 0.13) + film * 0.07) * gloss * gloss;
 

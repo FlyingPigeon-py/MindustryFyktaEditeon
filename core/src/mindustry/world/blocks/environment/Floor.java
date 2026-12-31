@@ -98,6 +98,8 @@ public class Floor extends Block{
 
     /** Parts of a large texture that replaces the variants of this floor. */
     protected @Nullable TextureRegion[][] terrain;
+    /** Same as the large texture, but for patches inside of areas that only consist of this floor. */
+    protected @Nullable TextureRegion[][] terrainPatch;
     protected TextureRegion[][][] tilingRegions;
     protected TextureRegion[] autotileRegions, autotileMidRegions;
     protected TextureRegion[][] autotileVariantRegions;
@@ -185,6 +187,7 @@ public class Floor extends Block{
             }
         }
         terrain = TerrainRenderer.load(name, TerrainRenderer.floorTiles);
+        terrainPatch = TerrainRenderer.load(name + "-alt", TerrainRenderer.floorTiles);
         region = variantRegions[0];
         edgeRegion = Core.atlas.find("edge");
     }
@@ -310,6 +313,11 @@ public class Floor extends Block{
     /** @return the sprite to draw at a position when this floor blends with others. */
     public TextureRegion terrainRegion(int x, int y){
         return terrain != null ? terrain[x % terrain.length][y % terrain.length] : variantRegions[variant(x, y)];
+    }
+
+    /** @return the sprite for patches at a position, or null if this floor has none. */
+    public @Nullable TextureRegion terrainPatch(int x, int y){
+        return terrainPatch != null ? terrainPatch[x % terrainPatch.length][y % terrainPatch.length] : null;
     }
 
     /** Draws parts of this floor that must not be covered by other floors. */

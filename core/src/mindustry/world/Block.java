@@ -475,12 +475,9 @@ public class Block extends UnlockableContent implements Senseable{
     }
 
     public void drawShadow(Tile tile){
-        Draw.color(0f, 0f, 0f, BlockRenderer.shadowColor.a);
-        Draw.rect(
-            variants == 0 ? customShadowRegion :
-            variantShadowRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, variantShadowRegions.length - 1))],
-        tile.drawx(), tile.drawy());
-        Draw.color();
+        TextureRegion shadow = variants == 0 ? customShadowRegion :
+            variantShadowRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, variantShadowRegions.length - 1))];
+        Drawf.sunShadow(shadow, tile.drawx(), tile.drawy(), 0f, size * Sun.boulderHeight);
     }
 
     public float percentSolid(int x, int y){

@@ -11,6 +11,7 @@ uniform sampler2D u_mask;
 //visible area in world units, and its bottom left corner
 uniform vec2 u_resolution;
 uniform vec2 u_campos;
+uniform vec2 u_sun;
 //size of a screen pixel in UV space
 uniform vec2 u_pixel;
 //map size in tiles
@@ -61,7 +62,7 @@ void main(){
     vec3 color = base;
 
     //the sun is up and to the right, matching unit shadows
-    float sun = clamp(dot(normal, vec2(0.68, 0.73)), -0.45, 0.45);
+    float sun = clamp(dot(normal, u_sun), -0.45, 0.45);
     color *= 1.0 + sun * 0.55 * u_relief;
 
     if(u_clouds > 0.0){

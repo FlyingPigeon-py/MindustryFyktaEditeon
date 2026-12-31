@@ -22,19 +22,14 @@ public class TallBlock extends Block{
     }
 
     @Override
-    public void init(){
-        super.init();
-        hasShadow = true;
-    }
-
-    @Override
     public void drawBase(Tile tile){
         float rot = Mathf.randomSeedRange(tile.pos() + 1, rotationRand);
+        float height = Math.abs(shadowOffset) * 1.4f;
 
         Draw.z(shadowLayer);
-        Draw.color(0f, 0f, 0f, shadowAlpha);
+        Draw.color(0f, 0f, 0f, shadowAlpha * Sun.alpha(height));
         Draw.rect(variants > 0 ? variantShadowRegions[Mathf.randomSeed(tile.pos(), 0, Math.max(0, variantShadowRegions.length - 1))] : customShadowRegion,
-            tile.worldx() + shadowOffset, tile.worldy() + shadowOffset, rot);
+            tile.worldx() + Sun.x(height), tile.worldy() + Sun.y(height), rot);
 
         Draw.color();
 

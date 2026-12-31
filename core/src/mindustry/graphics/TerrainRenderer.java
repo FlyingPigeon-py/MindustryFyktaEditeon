@@ -26,7 +26,7 @@ public class TerrainRenderer{
     /** Size of the floor and wall textures in tiles, and the size of the border around them in pixels. Same as in TerrainSprites. */
     public static final int floorTiles = 8, wallTiles = 4, border = 8;
     /** Kinds of borders, see terrain.frag. */
-    static final int plain = 0, ground = 1, liquid = 2, waterShore = 3, slagShore = 4, shore = 5, wall = 6, sunkenGround = 7, sunkenLiquid = 8;
+    static final int plain = 0, ground = 1, liquid = 2, waterShore = 3, slagShore = 4, shore = 5, wall = 6, sunkenGround = 7, sunkenLiquid = 8, patch = 9, ledge = 10;
 
     /** Trees are drawn in groups, from small to large. */
     static final int crownTiers = 4;
@@ -109,6 +109,7 @@ public class TerrainRenderer{
         shader.setUniformf("u_worldsize", width, height);
         shader.setUniformf("u_pad", pad);
         shader.setUniformf("u_time", Time.time % 100000f);
+        if(shader.hasUniform("u_sun")) shader.setUniformf("u_sun", Sun.lightX, Sun.lightY);
         int pushes = renderer.flyby.pushCount();
         shader.setUniformi("u_pushcount", pushes);
         if(pushes > 0) shader.setUniform4fv("u_push", renderer.flyby.pushes(), 0, pushes * 4);
@@ -243,6 +244,28 @@ public class TerrainRenderer{
             if(k == 0 && lowest != layer) type = lowest == CacheLayer.water ? waterShore : lowest == CacheLayer.slag ? slagShore : shore;
             split(tile, floor.terrainRegion(tile.x, tile.y), type);
         }
+
+        if(center == layer && !artificial && lowest == layer) drawPatch(tile, (Floor)around[4]);
+    }
+
+    /** Large areas of the same floor would look empty, so some parts use a second texture. They never touch other floors. */
+    private void drawPatch(Tile tile, Floor floor){
+        TextureRegion region = floor.terrainPatch(tile.x, tile.y);
+        if(region == null) return;
+
+        for(int v = 0; v < 9; v++){
+            int vx = v % 3, vy = v / 3;
+            boolean inside = true;
+            for(int y = Math.min(vy, 1); y <= Math.max(vy, 1); y++){
+                for(int x = Math.min(vx, 1); x <= Math.max(vx, 1); x++) inside &= around[y * 3 + x] == floor;
+            }
+            float x = tile.x + (vx - 1) / 2f, y = tile.y + (vy - 1) / 2f;
+            //shifted by more noise, otherwise shapes would follow the grid
+            float sx = x * 0.82f + y * 0.57f + (TerrainDecor.noise(x / 6f, y / 6f, 33) - 0.5f) * 11f, sy = y * 0.82f - x * 0.57f + (TerrainDecor.noise(x / 6f, y / 6f, 34) - 0.5f) * 11f;
+            float noise = TerrainDecor.noise(sx / 12f, sy / 12f, floor.id * 7 + 31) * 0.78f + TerrainDecor.noise(sx / 4f, sy / 4f, floor.id * 7 + 32) * 0.22f;
+            weights[v] = inside && noise > 0.45f ? Mathf.clamp(0.5f + (noise - 0.60f) * 4f - mixed(tile.x + (vx - 1), tile.y + (vy - 1), floor) * 3.5f) : 0f;
+        }
+        split(tile, region, patch);
     }
 
     /** @return the floor that lies below the surface of a liquid, if it blends with others. */
@@ -334,6 +357,46 @@ public class TerrainRenderer{
             }
             split(tile, block.terrain[tile.x % wallTiles][tile.y % wallTiles], wall);
         }
+
+        //a second level further inside
+        StaticWall own = (StaticWall)around[4];
+        if(own == null || own.crowns != null) return;
+        for(int v = 0; v < 9; v++){
+            int vx = v % 3, vy = v / 3, total = 0, count = 0;
+            for(int y = Math.min(vy, 1); y <= Math.max(vy, 1); y++){
+                for(int x = Math.min(vx, 1); x <= Math.max(vx, 1); x++){
+                    total++;
+                    if(raised(tile.x + x - 1, tile.y + y - 1, own)) count++;
+                }
+            }
+            weights[v] = count / (float)total;
+        }
+        split(tile, own.terrain[(tile.x + 2) % wallTiles][(tile.y + 1) % wallTiles], ledge);
+    }
+
+    /** @return how much of the area around a tile consists of other floors. */
+    private static float mixed(int x, int y, Floor floor){
+        int count = 0;
+        for(int dx = -2; dx <= 2; dx++){
+            for(int dy = -2; dy <= 2; dy++){
+                Tile other = world.tile(x + dx, y + dy);
+                if(other != null && other.floor().terrainFloor() != floor) count++;
+            }
+        }
+        return count / 25f;
+    }
+
+    /** @return whether a wall is part of the second level. */
+    private static boolean raised(int x, int y, StaticWall wall){
+        for(int i = 0; i < 9; i++){
+            if(wallAt(world.tile(x + i % 3 - 1, y + i / 3 - 1)) != wall) return false;
+        }
+        return TerrainDecor.noise(x / 6f, y / 6f, wall.id + 77) > 0.34f;
+    }
+
+    /** Draws everything that lies on top of walls or hangs down from them. */
+    void drawWallTop(Tile tile){
+        if(wallAt(tile) != null && !tile.overlay().wallOre) decor.drawTop(tile);
     }
 
     private static boolean crowned(@Nullable Tile tile){

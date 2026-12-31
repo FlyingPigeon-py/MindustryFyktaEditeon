@@ -20,6 +20,7 @@ import static mindustry.Vars.*;
 public class Drawf{
     private static final Vec2[] vecs = new Vec2[]{new Vec2(), new Vec2(), new Vec2(), new Vec2()};
     private static final FloatSeq points = new FloatSeq();
+    private static final Color powerGlow = Color.valueOf("fff9f2");
 
     public static void text(String text, float x, float y, Color color){
         text(text, x, y, 0f, color, 1f, Align.center);
@@ -363,6 +364,32 @@ public class Drawf{
         Draw.color();
     }
 
+    public static void sunShadow(TextureRegion region, float x, float y, float rotation, float height){
+        sunShadow(region, x, y, rotation, height, 1f);
+    }
+
+    public static void sunShadow(TextureRegion region, float x, float y, float rotation, float height, float alpha){
+        if(height <= 0f || alpha <= 0f){
+            Draw.color();
+            return;
+        }
+        x += Sun.x(height);
+        y += Sun.y(height);
+        float opacity = Pal.shadow.a * Sun.alpha(height) * alpha;
+        if(height <= 5f){
+            Draw.color(Pal.shadow, opacity);
+            Draw.rect(region, x, y, rotation);
+        }else{
+            float spread = Math.min(1.2f, (height - 5f) * 0.035f);
+            Draw.color(Pal.shadow, 1f - Mathf.sqrt(Mathf.sqrt(1f - Mathf.clamp(opacity))));
+            Draw.rect(region, x - spread, y, rotation);
+            Draw.rect(region, x + spread, y, rotation);
+            Draw.rect(region, x, y - spread, rotation);
+            Draw.rect(region, x, y + spread, rotation);
+        }
+        Draw.color();
+    }
+
     public static void shadow(TextureRegion region, float x, float y, float rotation){
         Draw.color(Pal.shadow);
         Draw.rect(region, x, y, rotation);
@@ -496,6 +523,18 @@ public class Drawf{
         Draw.color(color);
         Fill.poly(vx, vy, 3, radius, angle);
         Draw.color();
+    }
+
+    public static void powerLaser(TextureRegion line, TextureRegion edge, float x, float y, float x2, float y2, float scale, boolean useLod, int connections){
+        float alpha = Draw.getColorAlpha();
+        Draw.mixcol(powerGlow, 0.32f);
+        laser(line, edge, edge, x, y, x2, y2, scale, false, useLod);
+        Draw.mixcol();
+
+        if(connections > 0 && alpha > 0f){
+            float intensity = Math.min(0.24f, 1.8f / connections);
+            light(x, y, x2, y2, 12f + 8f * scale, powerGlow, intensity * alpha);
+        }
     }
 
     public static void laser(TextureRegion line, TextureRegion edge, float x, float y, float x2, float y2){

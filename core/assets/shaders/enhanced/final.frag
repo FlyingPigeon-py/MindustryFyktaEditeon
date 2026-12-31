@@ -53,15 +53,19 @@ void main(){
             vec4 wave = u_waves[i];
             vec2 delta = world - wave.xy;
             float dst = max(length(delta), 0.001);
-            float width = 3.0 + wave.z * 0.16;
+            float width = 5.0 + wave.z * 0.2;
             float x = (dst - wave.z) / width;
             if(abs(x) < 2.5){
                 float band = exp(-x * x);
-                offset -= delta / dst * band * x * wave.w * 1.6;
-                offset -= delta / dst * band * wave.w * 0.6;
-                rim += band * wave.w;
+                offset -= delta / dst * band * x * wave.w * 1.2;
+                offset -= delta / dst * band * wave.w * 0.45;
+                rim += band * min(wave.w, 2.0);
             }
         }
+
+        //overlapping waves add up, but should not tear the picture apart
+        float bend = length(offset);
+        if(bend > 5.6) offset *= 5.6 / bend;
 
         float heat = u_hot > 0.0 ? min(texture2D(u_heat, uv).r, 1.0) : 0.0;
         if(heat > 0.004){
@@ -75,7 +79,7 @@ void main(){
 
     vec2 shift = offset / u_resolution;
     vec2 center = uv - 0.5;
-    vec2 aberration = center * dot(center, center) * (0.0035 + u_flash * 0.012) * u_grade + shift * 0.22;
+    vec2 aberration = center * dot(center, center) * (0.0035 + u_flash * 0.012) * u_grade + shift * 0.05;
 
     vec2 suv = uv + shift;
     vec3 color;

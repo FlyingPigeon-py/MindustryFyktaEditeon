@@ -60,35 +60,41 @@ public class ContinuousFlameBulletType extends ContinuousBulletType{
         float mult = b.fin(lengthInterp);
         float realLength = Damage.findLength(b, length * mult, laserAbsorb, pierceCap);
 
+        if(realLength <= 0f || mult <= 0f) return;
+
         float sin = Mathf.sin(Time.time, oscScl, oscMag);
+        float x2 = b.x + Angles.trnsx(b.rotation(), realLength), y2 = b.y + Angles.trnsy(b.rotation(), realLength);
+        BeamRenderer.glow(b.x, b.y, x2, y2, width * 4f * mult, flareColor, 0.18f * mult, (Time.time + b.id % 13) % 13f / 13f);
 
         for(int i = 0; i < colors.length; i++){
             Draw.color(colors[i].write(Tmp.c1).mul(0.9f).mul(1f + Mathf.absin(Time.time, 1f, 0.1f)));
             Drawf.flame(b.x, b.y, divisions, b.rotation(),
-                realLength * lengthWidthPans[i * 3] * (1f - sin),
+                realLength * Mathf.clamp(lengthWidthPans[i * 3] * (1f - sin)),
                 width * lengthWidthPans[i * 3 + 1] * mult * (1f + sin),
                 lengthWidthPans[i * 3 + 2]
             );
         }
 
         if(drawFlare){
+            float z = Draw.z();
             color(flareColor);
             Draw.z(flareLayer);
 
             float angle = Time.time * flareRotSpeed + (rotateFlare ? b.rotation() : 0f);
+            float reach = Mathf.clamp(flareLength * (mult + sin), 0f, realLength);
 
             for(int i = 0; i < 4; i++){
-                Drawf.tri(b.x, b.y, flareWidth, flareLength * (mult + sin), i*90 + 45 + angle);
+                Drawf.tri(b.x, b.y, flareWidth, reach, i*90 + 45 + angle);
             }
 
             color();
             for(int i = 0; i < 4; i++){
-                Drawf.tri(b.x, b.y, flareWidth * flareInnerScl, flareLength * flareInnerLenScl * (mult + sin), i*90 + 45 + angle);
+                Drawf.tri(b.x, b.y, flareWidth * flareInnerScl, reach * flareInnerLenScl, i*90 + 45 + angle);
             }
+            Draw.z(z);
         }
 
-        Tmp.v1.trns(b.rotation(), realLength * 1.1f);
-        Drawf.light(b.x, b.y, b.x + Tmp.v1.x, b.y + Tmp.v1.y, lightStroke, lightColor, lightOpacity);
+        BeamRenderer.light(b.x, b.y, x2, y2, lightStroke * mult, lightColor, lightOpacity * mult);
         Draw.reset();
     }
 

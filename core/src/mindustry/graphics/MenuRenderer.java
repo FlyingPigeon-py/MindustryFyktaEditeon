@@ -173,13 +173,10 @@ public class MenuRenderer implements Disposable{
 
         //draw shadows
         Draw.proj().setOrtho(0, 0, shadows.getWidth(), shadows.getHeight());
-        shadows.begin(Color.clear);
-        Draw.color(Color.black);
+        shadows.begin(Color.white);
 
         for(Tile tile : world.tiles){
-            if(tile.block() != Blocks.air){
-                Fill.rect(tile.x + 0.5f, tile.y + 0.5f, 1, 1);
-            }
+            if(tile.block().displayShadow(tile)) BlockRenderer.drawShadowTile(tile);
         }
 
         Draw.color();
@@ -244,7 +241,7 @@ public class MenuRenderer implements Disposable{
             batch.endDraw();
         }
         Draw.color();
-        Draw.rect(Draw.wrap(shadows.getTexture()),
+        BlockRenderer.drawShadows(Draw.wrap(shadows.getTexture()),
         width * tilesize / 2f - 4f, height * tilesize / 2f - 4f,
         width * tilesize, -height * tilesize);
         Draw.flush();

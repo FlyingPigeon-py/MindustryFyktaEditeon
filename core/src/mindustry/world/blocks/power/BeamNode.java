@@ -148,7 +148,7 @@ public class BeamNode extends PowerBlock{
         if(dst > 1 + size/2){
             var point = Geometry.d4(Tile.relativeTo(x1, y1, x2, y2));
             float poff = tilesize/2f;
-            Drawf.laser(laser, laserEnd, x1 + poff*size*point.x, y1 + poff*size*point.y, x1 + (poff*size + sizeOff) * point.x, y1 + (poff*size + sizeOff) * point.y, w);
+            Drawf.powerLaser(laser, laserEnd, x1 + poff*size*point.x, y1 + poff*size*point.y, x1 + (poff*size + sizeOff) * point.x, y1 + (poff*size + sizeOff) * point.y, w, true, 0);
         }
     }
 
@@ -224,7 +224,8 @@ public class BeamNode extends PowerBlock{
                     if(dst > 1 + size/2){
                         var point = Geometry.d4[i];
                         float poff = tilesize/2f;
-                        Drawf.laser(laser, laserEnd, x + poff*size*point.x, y + poff*size*point.y, dests[i].worldx() - poff*point.x, dests[i].worldy() - poff*point.y, w);
+                        int connections = Math.max(power.links.size, links[i].power.links.size);
+                        Drawf.powerLaser(laser, laserEnd, x + poff*size*point.x, y + poff*size*point.y, dests[i].worldx() - poff*point.x, dests[i].worldy() - poff*point.y, w, true, connections);
                     }
                 }
             }

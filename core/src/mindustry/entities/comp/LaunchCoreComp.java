@@ -49,11 +49,10 @@ abstract class LaunchCoreComp implements Drawc, Timedc{
         Draw.alpha(alpha);
         Draw.rect(region, cx, cy, rw, rh, rotation - 45);
 
-        Tmp.v1.trns(225f, fin(Interp.pow3In) * 250f);
+        float height = fin(Interp.pow3In) * 250f;
 
         Draw.z(Layer.flyingUnit + 1);
-        Draw.color(0, 0, 0, 0.22f * alpha);
-        Draw.rect(region, cx + Tmp.v1.x, cy + Tmp.v1.y, rw, rh, rotation - 45);
+        Drawf.sunShadow(region, cx, cy, rotation - 45, height, alpha);
 
         Draw.reset();
     }

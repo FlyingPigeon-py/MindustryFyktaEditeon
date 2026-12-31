@@ -184,7 +184,7 @@ public class Accelerator extends Block{
                     Draw.rect(launchBlock.fullIcon, x, y);
                     Draw.reset();
                 }else{
-                    Drawf.shadow(x, y, launchBlock.size * tilesize * 2f, progress);
+                    Drawf.sunShadow(launchBlock.fullIcon, x, y, 0f, launchBlock.size * 0.7f, progress);
                     Draw.draw(Layer.blockBuilding, () -> {
                         Draw.color(Pal.accent, heat);
 

@@ -111,9 +111,8 @@ public class EditorRenderer implements Disposable{
 
         Draw.proj(Core.camera.mat);
 
-        Draw.shader(Shaders.darkness);
-        Draw.rect(Draw.wrap(renderer.blocks.getShadowBuffer().getTexture()), world.width() * tilesize/2f - tilesize/2f, world.height() * tilesize/2f - tilesize/2f, world.width() * tilesize, -world.height() * tilesize);
-        Draw.shader();
+        BlockRenderer.drawShadows(Draw.wrap(renderer.blocks.getShadowBuffer().getTexture()),
+        (world.width() - 1) * tilesize / 2f, (world.height() - 1) * tilesize / 2f, world.width() * tilesize, -world.height() * tilesize);
 
         Draw.proj(Tmp.m2);
 
@@ -223,6 +222,12 @@ public class EditorRenderer implements Disposable{
             TextureRegion region = block.fullIcon;
 
             float width = region.width * region.scl(), height = region.height * region.scl();
+
+            if(block instanceof StaticProp && block.isVanilla() && block.hasShadow){
+                float elevation = Sun.boulderHeight;
+                cache.draw(region, x * tilesize - width / 2f + Sun.x(elevation), y * tilesize - height / 2f + Sun.y(elevation),
+                width / 2f, height / 2f, width, height, 0f, Color.toFloatBits(0f, 0f, 0f, Pal.shadow.a * Sun.alpha(elevation)));
+            }
 
             cache.draw(block.fullIcon,
             x * tilesize + block.offset - width / 2f,

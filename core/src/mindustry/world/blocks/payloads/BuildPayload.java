@@ -113,7 +113,8 @@ public class BuildPayload implements Payload{
 
     @Override
     public void drawShadow(float alpha){
-        Drawf.squareShadow(build.x, build.y, build.block.size * tilesize * 1.85f, alpha);
+        float height = build.block.size * 0.7f;
+        Drawf.squareShadow(build.x + Sun.x(height), build.y + Sun.y(height), size() * 1.85f, alpha * Sun.alpha(height));
     }
 
     @Override

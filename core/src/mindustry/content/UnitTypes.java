@@ -239,6 +239,7 @@ public class UnitTypes{
                 shoot.shotDelay = 4f;
 
                 bullet = new BasicBulletType(8f, 70){{
+                    visual = ProjectileVisual.charged;
                     width = 11f;
                     height = 20f;
                     lifetime = 27f;
@@ -316,6 +317,7 @@ public class UnitTypes{
                 shootSound = Sounds.shootReign;
 
                 bullet = new BasicBulletType(13f, 80){{
+                    visual = ProjectileVisual.charged;
                     pierce = true;
                     pierceCap = 10;
                     width = 14f;
@@ -334,6 +336,7 @@ public class UnitTypes{
                     despawnSound = Sounds.explosion;
 
                     fragBullet = new BasicBulletType(9f, 20){{
+                        visual = ProjectileVisual.fragment;
                         width = 10f;
                         height = 10f;
                         pierce = true;
@@ -2178,6 +2181,7 @@ public class UnitTypes{
 
                 ejectEffect = Fx.none;
                 bullet = new FlakBulletType(2.5f, 25){{
+                    visual = ProjectileVisual.plasma;
                     sprite = "missile-large";
                     //for targeting
                     collidesGround = collidesAir = true;
@@ -2401,14 +2405,7 @@ public class UnitTypes{
                     });
 
                     hitEffect = new Effect(50f, 100f, e -> {
-                        e.scaled(7f, b -> {
-                            color(Pal.heal, b.fout());
-                            Fill.circle(e.x, e.y, rad);
-                        });
-
-                        color(Pal.heal);
-                        stroke(e.fout() * 3f);
-                        Lines.circle(e.x, e.y, rad);
+                        color(Pal.heal, e.fout());
 
                         int points = 10;
                         float offset = Mathf.randomSeed(e.id, 360f);
@@ -2835,6 +2832,7 @@ public class UnitTypes{
                     fragBullets = 4;
 
                     fragBullet = new BasicBulletType(5f, 35){{
+                        visual = ProjectileVisual.fragment;
                         sprite = "missile-large";
                         width = 5f;
                         height = 7f;
@@ -2888,6 +2886,7 @@ public class UnitTypes{
                 cooldownTime = 80f;
 
                 bullet = new BasicBulletType(8f, 150f){{
+                    visual = ProjectileVisual.charged;
                     sprite = "missile-large";
                     width = 9.5f;
                     height = 18f;
@@ -2917,6 +2916,7 @@ public class UnitTypes{
                     despawnSound = Sounds.explosionDull;
 
                     fragBullet = new BasicBulletType(8f, 35f){{
+                        visual = ProjectileVisual.fragment;
                         sprite = "missile-large";
                         width = 8f;
                         height = 16f;
@@ -3060,6 +3060,7 @@ public class UnitTypes{
                 }
 
                 bullet = new BasicBulletType(8f, 360f){{
+                    visual = ProjectileVisual.charged;
                     sprite = "missile-large";
                     width = 12f;
                     height = 20f;
@@ -3100,6 +3101,7 @@ public class UnitTypes{
                             float life = lifetime / Mathf.lerp(fin, 1f, 0.5f);
                             boolean show = j == 0 && i > 0;
                             spawnBullets.add(new BasicBulletType(spd * fin, 60){{
+                                visual = ProjectileVisual.charged;
                                 drag = 0.002f;
                                 width = 12f;
                                 height = 11f;
@@ -3738,6 +3740,7 @@ public class UnitTypes{
                     despawnShake = 5f;
 
                     fragBullet = new BasicBulletType(5.5f, 37){{
+                        visual = ProjectileVisual.fragment;
                         pierceCap = 2;
                         pierceBuilding = true;
 
@@ -3905,6 +3908,7 @@ public class UnitTypes{
                     fragOnDespawn = false;
                     fragBullets = 2;
                     fragBullet = new BasicBulletType(3f, 10){{
+                        visual = ProjectileVisual.fragment;
                         width = 5f;
                         height = 8f;
                         lifetime = 14f;

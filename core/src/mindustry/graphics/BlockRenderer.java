@@ -258,8 +258,6 @@ public class BlockRenderer{
         shadows.begin(Color.white);
         Draw.proj().setOrtho(0, 0, shadows.getWidth(), shadows.getHeight());
 
-        Draw.color(blendShadowColor);
-
         for(Tile tile : world.tiles){
             recordIndex(tile);
 
@@ -275,9 +273,7 @@ public class BlockRenderer{
                 tile.build.wasVisible = true;
             }
 
-            if(tile.block().displayShadow(tile) && (tile.build == null || tile.build.wasVisible)){
-                Fill.rect(tile.x + 0.5f, tile.y + 0.5f, 1, 1);
-            }
+            if(castsShadow(tile, false, false)) drawShadowTile(tile);
         }
 
         Draw.flush();
@@ -287,18 +283,44 @@ public class BlockRenderer{
         updateDarkness();
     }
 
+    private static boolean castsShadow(Tile tile, boolean ignoreBuildings, boolean ignoreTerrain){
+        Block block = tile.block();
+        return block.displayShadow(tile) && (tile.build == null || !state.rules.fog || tile.build.wasVisible) &&
+            !(block.isStatic() ? ignoreTerrain : ignoreBuildings);
+    }
+
+    static void drawShadowTile(Tile tile){
+        Block block = tile.block();
+        float height, radius = 0f;
+        if(block instanceof StaticTree){
+            height = 11f;
+            radius = 0.52f;
+        }else if(block == Blocks.shrubs){
+            height = 4f;
+            radius = 0.47f;
+        }else if(block instanceof StaticWall){
+            height = 7f;
+            radius = 0.27f;
+        }else if(block instanceof Prop){
+            height = 2f;
+            radius = 0.35f;
+        }else if(block instanceof PowerNode){
+            height = Math.min(7f + block.size, 13f);
+        }else{
+            height = block.solid ? Math.min(3f + block.size * 1.5f, 13f) : 1f;
+        }
+        Draw.color(blendShadowColor.r, 1f - height / (2f * tilesize), 1f - radius, 1f);
+        Fill.rect(tile.x + 0.5f, tile.y + 0.5f, 1, 1);
+    }
+
     public void updateShadows(boolean ignoreBuildings, boolean ignoreTerrain){
         shadows.getTexture().setFilter(TextureFilter.linear, TextureFilter.linear);
         shadows.resize(world.width(), world.height());
         shadows.begin(Color.white);
         Draw.proj().setOrtho(0, 0, shadows.getWidth(), shadows.getHeight());
 
-        Draw.color(blendShadowColor);
-
         for(Tile tile : world.tiles){
-            if(tile.block().displayShadow(tile) && (tile.build == null || tile.build.wasVisible) && !(ignoreBuildings && !tile.block().isStatic()) && !(ignoreTerrain && tile.block().isStatic())){
-                Fill.rect(tile.x + 0.5f, tile.y + 0.5f, 1, 1);
-            }
+            if(castsShadow(tile, ignoreBuildings, ignoreTerrain)) drawShadowTile(tile);
         }
 
         Draw.flush();
@@ -487,8 +509,12 @@ public class BlockRenderer{
             for(Tile tile : shadowEvents){
                 if(tile == null) continue;
                 //draw white/shadow color depending on blend
-                Draw.color((!tile.block().displayShadow(tile) || (state.rules.fog && tile.build != null && !tile.build.wasVisible) || (ignoreBuildings && !tile.block().isStatic()) || (ignoreTerrain && tile.block().isStatic())) ? Color.white : blendShadowColor);
-                Fill.rect(tile.x + 0.5f, tile.y + 0.5f, 1, 1);
+                if(castsShadow(tile, ignoreBuildings, ignoreTerrain)){
+                    drawShadowTile(tile);
+                }else{
+                    Draw.color();
+                    Fill.rect(tile.x + 0.5f, tile.y + 0.5f, 1, 1);
+                }
             }
 
             Draw.flush();
@@ -513,13 +539,18 @@ public class BlockRenderer{
         Tmp.tr1.set(shadows.getTexture());
         Tmp.tr1.set(u, v2, u2, v);
 
-        if(renderer.enhanced.active()){
-            renderer.enhanced.drawShadows(Tmp.tr1);
-            return;
-        }
+        drawShadows(Tmp.tr1, camera.position.x, camera.position.y, camera.width, camera.height);
+    }
 
-        Draw.shader(Shaders.darkness);
-        Draw.rect(Tmp.tr1, camera.position.x, camera.position.y, camera.width, camera.height);
+    public static void drawShadows(TextureRegion region, float x, float y, float width, float height){
+        Shader shader = Shaders.shadows;
+        Draw.shader(shader, false);
+        shader.bind();
+        shader.setUniformf("u_mapsize", region.texture.width, region.texture.height);
+        shader.setUniformf("u_sun", Sun.lightX, Sun.lightY);
+        float pixelsPerTile = Math.abs(Draw.proj().val[Mat.M00]) * Core.graphics.getWidth() * tilesize / 2f;
+        shader.setUniformf("u_pixel", 1f / Math.max(pixelsPerTile, 4f));
+        Draw.rect(region, x, y, width, height);
         Draw.shader();
     }
 
@@ -701,6 +732,8 @@ public class BlockRenderer{
 
                     queuedCacheIndices[layer].each(spriteCacheIndex -> {
                         Draw.flush();
+                        //caches do not set this, and something with another blending mode may have been drawn before
+                        Blending.normal.apply();
                         SpriteCache sprites = caches[layer].get(spriteCacheIndex);
                         IntSeq cachesToDraw = queuedCacheDraws[layer].get(spriteCacheIndex);
                         sprites.begin(false);

@@ -41,7 +41,8 @@ import static arc.graphics.g2d.Draw.*;
 import static mindustry.Vars.*;
 
 public class UnitType extends UnlockableContent implements Senseable{
-    public static final float shadowTX = -12, shadowTY = -13;
+    private static final float flightHeight = 17.7f;
+    public static final float shadowTX = Sun.x(flightHeight), shadowTY = Sun.y(flightHeight);
     private static final Vec2 legOffset = new Vec2();
     private static final Seq<UnitStance> tmpStances = new Seq<>();
 
@@ -1502,7 +1503,8 @@ public class UnitType extends UnlockableContent implements Senseable{
             seg != null ? groundLayer + seg.segmentIndex() / 4000f * Mathf.sign(segmentLayerOrder) + (!segmentLayerOrder ? 0.01f : 0f) :
             groundLayer + Mathf.clamp(hitSize / 4000f, 0, 0.01f);
 
-        if(!isPayload && (unit.isFlying() || shadowElevation > 0)){
+        boolean projectedShadow = unit.isFlying() || (!isPayload && shadowElevation > 0f);
+        if(!isPayload && projectedShadow){
             Draw.z(Math.min(Layer.darkness, z - 1f));
             drawShadow(unit);
         }
@@ -1535,7 +1537,7 @@ public class UnitType extends UnlockableContent implements Senseable{
             drawPayload((Unit & Payloadc)unit);
         }
 
-        if(drawSoftShadow) drawSoftShadow(unit);
+        if(drawSoftShadow && !projectedShadow) drawSoftShadow(unit);
 
         Draw.z(z);
 
@@ -1666,17 +1668,14 @@ public class UnitType extends UnlockableContent implements Senseable{
     }
 
     public void drawShadow(Unit unit){
-        float e = Mathf.clamp(unit.elevation, shadowElevation, 1f) * shadowElevationScl * (1f - unit.drownTime);
-        float x = unit.x + shadowTX * e, y = unit.y + shadowTY * e;
-        Floor floor = world.floorWorld(x, y);
+        float elevation = Math.max(shadowElevation, Mathf.clamp(unit.elevation) * (lowAltitude ? 0.65f : 1f));
+        float height = flightHeight * elevation * shadowElevationScl * (1f - unit.drownTime);
+        Floor floor = world.floorWorld(unit.x + Sun.x(height), unit.y + Sun.y(height));
 
         float dest = floor.canShadow ? 1f : 0f;
         //yes, this updates state in draw()... which isn't a problem, because I don't want it to be obvious anyway
         unit.shadowAlpha = unit.shadowAlpha < 0 ? dest : Mathf.approachDelta(unit.shadowAlpha, dest, 0.11f);
-        Draw.color(Pal.shadow, Pal.shadow.a * unit.shadowAlpha);
-
-        Draw.rect(shadowRegion, unit.x + shadowTX * e, unit.y + shadowTY * e, unit.rotation - 90);
-        Draw.color();
+        Drawf.sunShadow(shadowRegion, unit.x, unit.y, unit.rotation - 90, height, unit.shadowAlpha);
     }
 
     public void drawSoftShadow(Unit unit){
@@ -1684,7 +1683,8 @@ public class UnitType extends UnlockableContent implements Senseable{
     }
 
     public void drawSoftShadow(Unit unit, float alpha){
-        drawSoftShadow(unit.x, unit.y, unit.rotation, alpha);
+        float height = Math.min(hitSize * 0.16f, 3f) * shadowElevationScl * (1f - unit.drownTime);
+        drawSoftShadow(unit.x + Sun.x(height), unit.y + Sun.y(height), unit.rotation, alpha * Sun.alpha(height));
     }
 
     public void drawSoftShadow(float x, float y, float rotation, float alpha){
@@ -1851,7 +1851,8 @@ public class UnitType extends UnlockableContent implements Senseable{
 
         if(footRegion.found()){
             for(Leg leg : legs){
-                Drawf.shadow(leg.base.x, leg.base.y, ssize, invDrown);
+                float contact = leg.moving && shadowElevation > 0f ? 1f - Mathf.slope(leg.stage) : 1f;
+                Drawf.shadow(leg.base.x, leg.base.y, ssize, invDrown * contact);
             }
         }
 
@@ -1867,11 +1868,8 @@ public class UnitType extends UnlockableContent implements Senseable{
             Tmp.v1.set(leg.base).sub(leg.joint).inv().setLength(legExtension);
 
             if(footRegion.found() && leg.moving && shadowElevation > 0){
-                float scl = shadowElevation * invDrown;
-                float elev = Mathf.slope(1f - leg.stage) * scl;
-                Draw.color(Pal.shadow);
-                Draw.rect(footRegion, leg.base.x + shadowTX * elev, leg.base.y + shadowTY * elev, position.angleTo(leg.base));
-                Draw.color();
+                float height = Mathf.slope(leg.stage) * shadowElevation * flightHeight * shadowElevationScl * invDrown;
+                Drawf.sunShadow(footRegion, leg.base.x, leg.base.y, position.angleTo(leg.base), height);
             }
 
             Draw.mixcol(Tmp.c3, Tmp.c3.a);

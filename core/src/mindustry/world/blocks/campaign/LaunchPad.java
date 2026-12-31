@@ -128,7 +128,7 @@ public class LaunchPad extends Block{
                 Draw.reset();
             }
 
-            Drawf.shadow(x, y, size * tilesize);
+            Drawf.sunShadow(podRegion, x, y, 0f, size * 0.7f);
             Draw.rect(podRegion, x, y);
 
             Draw.reset();
@@ -261,11 +261,8 @@ public class LaunchPad extends Block{
             Draw.alpha(alpha);
             Draw.rect(region, cx, cy, rw, rh, rotation);
 
-            Tmp.v1.trns(225f, fin(Interp.pow3In) * 250f);
-
             Draw.z(Layer.flyingUnit + 1);
-            Draw.color(0, 0, 0, 0.22f * alpha);
-            Draw.rect(region, cx + Tmp.v1.x, cy + Tmp.v1.y, rw, rh, rotation);
+            Drawf.sunShadow(region, cx, cy, rotation, fin(Interp.pow3In) * 250f, alpha);
 
             Draw.reset();
         }

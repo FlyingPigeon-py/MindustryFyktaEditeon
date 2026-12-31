@@ -320,7 +320,8 @@ abstract class BulletComp implements Timedc, Damagec, Hitboxc, Teamc, Posc, Draw
 
     @Override
     public void draw(){
-        Draw.z(type.layer);
+        var kind = ProjectileVisual.kind(type);
+        Draw.z(kind.matte() || (kind == ProjectileVisual.liquid && type.lightOpacity <= 0f) ? Math.min(type.layer, Layer.bullet - 0.05f) : type.layer);
 
         if(type.underwater){
             Drawf.underwater(() -> type.draw(self()));
@@ -329,8 +330,10 @@ abstract class BulletComp implements Timedc, Damagec, Hitboxc, Teamc, Posc, Draw
         }
         type.drawLight(self());
 
-        Draw.z(type.layer - 0.001f);
-        ImpactRenderer.tracer(self());
+        if(!type.underwater && !kind.matte()){
+            Draw.z(type.layer - 0.001f);
+            ImpactRenderer.tracer(self());
+        }
 
         Draw.reset();
     }

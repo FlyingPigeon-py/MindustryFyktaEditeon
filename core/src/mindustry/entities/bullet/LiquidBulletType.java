@@ -8,6 +8,7 @@ import arc.util.*;
 import mindustry.content.*;
 import mindustry.entities.*;
 import mindustry.gen.*;
+import mindustry.graphics.*;
 import mindustry.type.*;
 import mindustry.world.*;
 
@@ -73,8 +74,17 @@ public class LiquidBulletType extends BulletType{
             Draw.color(liquid.color, Tmp.c3.set(liquid.gasColor).a(0.4f), b.time / Mathf.randomSeed(b.id, boilTime));
             Fill.circle(b.x, b.y, orbSize * (b.fin() * 1.1f + 1f));
         }else{
-            Draw.color(liquid.color, Color.white, b.fout() / 100f);
+            float stretch = Mathf.clamp(b.vel.len() / 5f);
+            float tail = orbSize * stretch * 1.7f, rot = b.rotation();
+            Draw.color(liquid.color);
+            Drawf.tri(b.x, b.y, orbSize * 1.75f, tail, rot + 180f);
             Fill.circle(b.x, b.y, orbSize);
+            if(stretch > 0.4f){
+                float offset = tail + orbSize * (0.6f + Mathf.absin(b.time + b.id, 3f, 0.7f));
+                Fill.circle(b.x - Angles.trnsx(rot, offset), b.y - Angles.trnsy(rot, offset), orbSize * 0.38f);
+            }
+            Draw.color(liquid.color, Color.white, 0.52f);
+            Fill.circle(b.x - Sun.x(orbSize * 0.48f), b.y - Sun.y(orbSize * 0.48f), orbSize * 0.26f);
         }
 
         Draw.reset();
@@ -92,7 +102,8 @@ public class LiquidBulletType extends BulletType{
 
     @Override
     public void hit(Bullet b, float hitx, float hity, boolean createFrags){
-        hitEffect.at(hitx, hity, liquid.color);
+        hitEffect.at(hitx, hity, b.rotation() + 180f, liquid.color);
+        ImpactRenderer.hit(b, hitx, hity);
         Puddles.deposit(world.tileWorld(hitx, hity), liquid, puddleSize);
 
         if(liquid.temperature <= 0.5f && liquid.flammability < 0.3f){

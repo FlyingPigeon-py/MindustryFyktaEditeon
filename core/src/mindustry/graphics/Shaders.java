@@ -34,7 +34,7 @@ public class Shaders{
     public static ShockwaveShader shockwave;
     public static MeshShader mesh;
     public static Shader unlit, unlitWhite;
-    public static Shader screenspace;
+    public static Shader screenspace, shadows;
 
     public static void init(){
         mesh = new MeshShader();
@@ -51,6 +51,7 @@ public class Shaders{
         build = new UnitBuildShader();
         armor = new UnitArmorShader();
         darkness = new DarknessShader();
+        shadows = new LoadShader("enhanced/shadows", "default");
         light = new LightShader();
         water = new SurfaceShader("water");
         arkycite = new SurfaceShader("arkycite");
@@ -359,6 +360,7 @@ public class Shaders{
             setUniformf("u_resolution", Core.camera.width, Core.camera.height);
             setUniformf("u_time", Time.time);
 
+            if(hasUniform("u_sun")) setUniformf("u_sun", Sun.lightX, Sun.lightY);
             if(hasUniform("u_noise")){
                 if(noiseTex == null){
                     noiseTex = Core.assets.get("sprites/" + textureName() + ".png", Texture.class);

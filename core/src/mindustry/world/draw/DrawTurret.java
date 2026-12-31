@@ -144,7 +144,7 @@ public class DrawTurret extends DrawBlock{
 
         Draw.z(shadowLayer);
 
-        Drawf.shadow(preview, build.x + tb.recoilOffset.x - turret.elevation, build.y + tb.recoilOffset.y - turret.elevation, tb.drawrot());
+        Drawf.sunShadow(preview, build.x + tb.recoilOffset.x, build.y + tb.recoilOffset.y, tb.drawrot(), turret.elevation * 1.4f);
 
         Draw.z(turretLayer);
 

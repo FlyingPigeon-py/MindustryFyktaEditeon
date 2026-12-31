@@ -31,6 +31,8 @@ public class BulletType extends Content implements Cloneable{
     static final UnitDamageEvent bulletDamageEvent = new UnitDamageEvent();
     static final BulletCreateEvent bulletCreateEvent = new BulletCreateEvent();
 
+    public @Nullable ProjectileVisual visual;
+
     /** Lifetime in ticks. */
     public float lifetime = 40f;
     /** Min/max multipliers for lifetime applied to this bullet when spawned. */
@@ -563,8 +565,17 @@ public class BulletType extends Content implements Cloneable{
     }
 
     public void hit(Bullet b, float x, float y, boolean createFrags){
-        hitEffect.at(x, y, b.rotation(), hitColor);
-        ImpactRenderer.hit(b, x, y);
+        var kind = ProjectileVisual.kind(this);
+        if(kind.solid() && ProjectileVisual.impactOnly(hitEffect)){
+            if(createFrags && !b.absorbed && !headless && !renderer.enhanced.active()){
+                Fx.roundHit.at(x, y, b.rotation(), hitColor);
+            }
+        }else{
+            hitEffect.at(x, y, b.rotation(), hitColor);
+        }
+        if(createFrags || !kind.solid() || splashDamageRadius > 0f || lightning > 0 || suppressionRange > 0f){
+            ImpactRenderer.hit(b, x, y);
+        }
         hitSound.at(x, y, hitSoundPitch + Mathf.range(hitSoundPitchRange), hitSoundVolume);
 
         Effect.shake(hitShake, hitShake, b);
@@ -635,6 +646,7 @@ public class BulletType extends Content implements Cloneable{
                 float a = b.rotation() + Mathf.range(fragRandomSpread / 2) + fragAngle + fragSpread * i - (fragBullets - 1) * fragSpread / 2f;
                 fragBullet.create(b, x + Angles.trnsx(a, len), y + Angles.trnsy(a, len), a, Mathf.random(fragVelocityMin, fragVelocityMax), Mathf.random(fragLifeMin, fragLifeMax));
             }
+            ImpactRenderer.fragments(b, x, y);
             b.frags++;
         }
     }
@@ -658,7 +670,9 @@ public class BulletType extends Content implements Cloneable{
             createUnits(b, b.x, b.y);
         }
 
-        despawnEffect.at(b.x, b.y, b.rotation(), hitColor);
+        if(!ProjectileVisual.kind(this).solid() || !ProjectileVisual.impactOnly(despawnEffect)){
+            despawnEffect.at(b.x, b.y, b.rotation(), hitColor);
+        }
         despawnSound.at(b, 1f + Mathf.range(hitSoundPitchRange));
 
         Effect.shake(despawnShake, despawnShake, b);
@@ -666,8 +680,16 @@ public class BulletType extends Content implements Cloneable{
 
     /** Called when the bullet is removed for any reason. */
     public void removed(Bullet b){
-        if(trailLength > 0 && b.trail != null && b.trail.size() > 0){
-            Fx.trailFade.at(b.x, b.y, trailWidth, trailColor, b.trail.copy());
+        if(b.trail != null && b.trail.size() > 0){
+            var kind = ProjectileVisual.kind(this);
+            if(kind.streak()){
+                if(Fx.roundTrailFade.shouldCreate() && Core.camera.bounds(Tmp.r1).grow(drawSize).contains(b.x, b.y)){
+                    Fx.roundTrailFade.at(b.x, b.y, 0f, Color.white, new ProjectileRenderer.Fade(b.trail, kind, this, b.time, b.id));
+                    b.trail = null;
+                }
+            }else if(trailLength > 0){
+                Fx.trailFade.at(b.x, b.y, trailWidth, trailColor, b.trail.copy());
+            }
         }
 
         if(b.frags == 0 && fragOnDespawn && fragBullet != null){
@@ -689,11 +711,16 @@ public class BulletType extends Content implements Cloneable{
     }
 
     public void drawTrail(Bullet b){
-        if(trailLength > 0 && b.trail != null){
+        if(b.trail != null && b.trail.size() > 0){
             //draw below bullets
             float z = Draw.z();
-            Draw.z(z - 0.0001f);
-            b.trail.draw(trailColor, trailWidth);
+            var kind = ProjectileVisual.kind(this);
+            if(kind.streak()){
+                ProjectileRenderer.trail(b.trail, kind, this, b.time, b.id, 1f);
+            }else if(trailLength > 0){
+                Draw.z(z - 0.0001f);
+                b.trail.draw(trailColor, trailWidth);
+            }
             Draw.z(z);
         }
     }
@@ -710,8 +737,19 @@ public class BulletType extends Content implements Cloneable{
     }
 
     public void drawLight(Bullet b){
-        if(lightOpacity <= 0f || lightRadius <= 0f) return;
-        Drawf.light(b, lightRadius, lightColor, lightOpacity);
+        var kind = ProjectileVisual.kind(this);
+        if(lightOpacity <= 0f || lightRadius <= 0f || kind == ProjectileVisual.bomb) return;
+        if(kind.matte() && this instanceof BasicBulletType basic){
+            Drawf.light(b, Math.min(lightRadius, kind == ProjectileVisual.shell ? 26f : 16f), basic.backColor, lightOpacity * 0.8f);
+        }else if(kind == ProjectileVisual.charged){
+            if(b.trail != null) b.trail.drawLight(kind.trailColor(this), Math.min(12f, lightRadius * 0.45f), lightOpacity);
+        }else if(kind == ProjectileVisual.missile && this instanceof BasicBulletType basic){
+            float offset = basic.height * 0.55f;
+            Drawf.light(b.x - Angles.trnsx(b.rotation(), offset), b.y - Angles.trnsy(b.rotation(), offset), lightRadius, basic.backColor, lightOpacity);
+        }else{
+            boolean tinted = kind == ProjectileVisual.plasma || kind == ProjectileVisual.fire || kind == ProjectileVisual.electric || kind == ProjectileVisual.heal;
+            Drawf.light(b, lightRadius, tinted ? ImpactRenderer.bulletColor(this) : lightColor, lightOpacity);
+        }
     }
 
     public void init(Bullet b){
@@ -797,6 +835,8 @@ public class BulletType extends Content implements Cloneable{
     }
 
     public void updateTrailEffects(Bullet b){
+        boolean sparks = trailEffect == Fx.disperseTrail || trailEffect == Fx.bulletSparkSmokeTrailSmall || trailEffect == Fx.hitSquaresColor;
+        boolean showTrail = !sparks || !ProjectileVisual.kind(this).solid();
         boolean canSpawn = trailMinVelocity <= 0f || b.vel.len2() >= trailMinVelocity * trailMinVelocity;
 
         if(trailChance > 0 && canSpawn){
@@ -806,7 +846,7 @@ public class BulletType extends Content implements Cloneable{
                 }else{
                     Tmp.v1.setZero();
                 }
-                trailEffect.at(b.x + Tmp.v1.x, b.y + Tmp.v1.y, trailRotation ? b.rotation() : trailParam, trailColor);
+                if(showTrail) trailEffect.at(b.x + Tmp.v1.x, b.y + Tmp.v1.y, trailRotation ? b.rotation() : trailParam, trailColor);
             }
         }
 
@@ -817,17 +857,19 @@ public class BulletType extends Content implements Cloneable{
                 }else{
                     Tmp.v1.setZero();
                 }
-                trailEffect.at(b.x + Tmp.v1.x, b.y + Tmp.v1.y, trailRotation ? b.rotation() : trailParam, trailColor);
+                if(showTrail) trailEffect.at(b.x + Tmp.v1.x, b.y + Tmp.v1.y, trailRotation ? b.rotation() : trailParam, trailColor);
             }
         }
     }
 
     public void updateTrail(Bullet b){
-        if(!headless && trailLength > 0){
+        if(headless) return;
+        int length = ProjectileVisual.kind(this).trailLength(this);
+        if(length > 0){
             if(b.trail == null){
-                b.trail = new Trail(trailLength);
+                b.trail = new Trail(length);
             }
-            b.trail.length = trailLength;
+            b.trail.length = length;
             b.trail.update(b.x, b.y, trailInterp.apply(b.fin()) * (1f + (trailSinMag > 0 ? Mathf.absin(Time.time, trailSinScl, trailSinMag) : 0f)));
         }
     }
@@ -867,7 +909,8 @@ public class BulletType extends Content implements Cloneable{
             lightRadius = Math.max(18, hitSize * 5f);
         }
 
-        drawSize = Math.max(drawSize, trailLength * speed * 2f);
+        visual = ProjectileVisual.kind(this);
+        drawSize = Math.max(drawSize, visual.trailLength(this) * speed * 2f);
         range = calculateRange();
     }
 

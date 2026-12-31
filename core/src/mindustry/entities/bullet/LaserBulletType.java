@@ -93,32 +93,37 @@ public class LaserBulletType extends BulletType{
 
     @Override
     public void draw(Bullet b){
-        float realLength = b.fdata;
+        float baseLen = b.fdata * Mathf.curve(b.fin(), 0f, 0.2f);
+        if(baseLen <= 0f || colors.length == 0) return;
 
-        float f = Mathf.curve(b.fin(), 0f, 0.2f);
-        float baseLen = realLength * f;
+        float rot = b.rotation(), dx = Mathf.cosDeg(rot), dy = Mathf.sinDeg(rot);
+        float x2 = b.x + dx * baseLen, y2 = b.y + dy * baseLen;
+        float fade = b.fout();
+        Color tint = colors[Math.max(0, colors.length - 2)];
+        BeamRenderer.glow(b.x, b.y, x2, y2, width * 1.2f * fade, tint, 0.42f * fade, 0.88f + 0.12f * b.fin());
+
         float cwidth = width;
         float compound = 1f;
 
-        Lines.lineAngle(b.x, b.y, b.rotation(), baseLen);
         for(Color color : colors){
             Draw.color(color);
-            Lines.stroke((cwidth *= lengthFalloff) * b.fout());
-            Lines.lineAngle(b.x, b.y, b.rotation(), baseLen, false);
-            Tmp.v1.trns(b.rotation(), baseLen);
-            Drawf.tri(b.x + Tmp.v1.x, b.y + Tmp.v1.y, Lines.getStroke(), cwidth * 2f + width / 2f, b.rotation());
+            cwidth *= lengthFalloff;
+            float tip = Math.min(baseLen, cwidth * 2f + width / 2f);
+            float shaft = baseLen - tip;
+            Lines.stroke(cwidth * fade);
+            if(shaft > 0f) Lines.lineAngle(b.x, b.y, rot, shaft, false);
+            Drawf.tri(b.x + dx * shaft, b.y + dy * shaft, Lines.getStroke(), tip, rot);
 
-            Fill.circle(b.x, b.y, 1f * cwidth * b.fout());
+            Fill.circle(b.x, b.y, Math.min(cwidth * fade, baseLen));
             for(int i : Mathf.signs){
-                Drawf.tri(b.x, b.y, sideWidth * b.fout() * cwidth, sideLength * compound, b.rotation() + sideAngle * i);
+                Drawf.tri(b.x, b.y, sideWidth * fade * cwidth, Math.min(sideLength * compound, baseLen), rot + sideAngle * i);
             }
 
             compound *= lengthFalloff;
         }
         Draw.reset();
 
-        Tmp.v1.trns(b.rotation(), baseLen * 1.1f);
-        Drawf.light(b.x, b.y, b.x + Tmp.v1.x, b.y + Tmp.v1.y, width * 1.4f * b.fout(), colors[0], 0.6f);
+        BeamRenderer.light(b.x, b.y, x2, y2, width * 1.4f * fade, tint, 0.6f * fade);
     }
 
     @Override

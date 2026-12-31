@@ -14,7 +14,7 @@ public class Trail{
 
     public Trail(int length){
         this.length = length;
-        points = new FloatSeq(length*3);
+        points = new FloatSeq((length + 1) * 3);
     }
 
     public Trail copy(){
@@ -23,6 +23,8 @@ public class Trail{
         out.lastX = lastX;
         out.lastY = lastY;
         out.lastAngle = lastAngle;
+        out.lastW = lastW;
+        out.counter = counter;
         return out;
     }
 
@@ -32,6 +34,8 @@ public class Trail{
 
     public void clear(){
         points.clear();
+        lastX = lastY = lastAngle = -1f;
+        lastW = counter = 0f;
     }
 
     public int size(){
@@ -50,7 +54,53 @@ public class Trail{
         }
     }
 
+    /** Draws a soft ribbon that fades out towards the end of the trail. Widths are half of the ribbon at the head and at the end. */
+    public void drawPlume(Color color, float alpha, float head, float end){
+        int count = size();
+        if(count < 2 || alpha <= 0.004f) return;
+
+        float[] items = points.items;
+        float x = items[0], y = items[1];
+        if(count >= length - 1){
+            x = Mathf.lerp(x, items[3], counter);
+            y = Mathf.lerp(y, items[4], counter);
+        }
+        int step = Lod.l1 ? 2 : 4;
+        float px = 0f, py = 0f, from = Color.toFloatBits(color.r, color.g, color.b, 0f);
+        boolean first = true;
+        for(int i = step; ; i += step){
+            boolean last = i >= count;
+            float x2 = last ? lastX : items[i * 3], y2 = last ? lastY : items[i * 3 + 1], w2 = last ? lastW : items[i * 3 + 2];
+            float dx = x2 - x, dy = y2 - y, len = Mathf.len(dx, dy);
+            if(len > 0.001f){
+                float t = last ? 1f : i / (float)count, width = Mathf.lerp(end, head, t) * w2 / len;
+                float nx = -dy * width, ny = dx * width;
+                if(first){
+                    float w = end * w2 / len;
+                    px = -dy * w;
+                    py = dx * w;
+                    first = false;
+                }
+                float to = Color.toFloatBits(color.r, color.g, color.b, alpha * t * (0.35f + 0.65f * t));
+                Fill.quad(x - px, y - py, from, x + px, y + py, from, x2 + nx, y2 + ny, to, x2 - nx, y2 - ny, to);
+                x = x2;
+                y = y2;
+                px = nx;
+                py = ny;
+                from = to;
+            }
+            if(last) break;
+        }
+    }
+
+    public void drawLight(Color color, float radius, float opacity){
+        if(points.size < 6) return;
+        int i = Math.max(0, points.size - 12);
+        Drawf.light(points.items[i], points.items[i + 1], lastX, lastY, radius, color, opacity);
+    }
+
     public void draw(Color color, float width){
+        if(points.size == 0) return;
         Draw.color(color);
         float[] items = points.items;
         float lastAngle = this.lastAngle;

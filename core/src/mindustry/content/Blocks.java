@@ -3422,6 +3422,7 @@ public class Blocks{
                     splashDamageRadius = 20f;
                     fragBullets = 6;
                     fragBullet = new BasicBulletType(3f, 5){{
+                        visual = ProjectileVisual.fragment;
                         width = 5f;
                         height = 12f;
                         shrinkY = 1f;
@@ -3559,7 +3560,6 @@ public class Blocks{
                     frontColor = trailColor = hitColor = Pal.lightishOrange;
                     backColor = Pal.lightOrange;
                     makeFire = true;
-                    trailEffect = Fx.incendTrail;
                     ammoMultiplier = 4f;
                     despawnEffect = Fx.hitBulletColor;
                 }}
@@ -4118,6 +4118,7 @@ public class Blocks{
                     splashDamageRadius = 40f * 0.75f;
                     splashDamage = 90f;
                     fragBullet = new BasicBulletType(2.5f, 14, "bullet"){{
+                        visual = ProjectileVisual.fragment;
                         width = 10f;
                         height = 12f;
                         shrinkY = 1f;
@@ -4171,6 +4172,7 @@ public class Blocks{
                     splashDamage = 45f;
                     splashDamageRadius = 25f;
                     fragBullet = new BasicBulletType(3f, 12, "bullet"){{
+                        visual = ProjectileVisual.fragment;
                         width = 5f;
                         height = 12f;
                         shrinkY = 1f;
@@ -4205,6 +4207,7 @@ public class Blocks{
                     splashDamageRadius = 40f;
                     splashDamage = 37.5f;
                     fragBullet = new BasicBulletType(2.5f, 12, "bullet"){{
+                        visual = ProjectileVisual.fragment;
                         width = 10f;
                         height = 12f;
                         shrinkY = 1f;
@@ -4332,6 +4335,7 @@ public class Blocks{
             requirements(Category.turret, with(Items.copper, 900, Items.graphite, 300, Items.surgeAlloy, 250, Items.plastanium, 175, Items.thorium, 250));
             ammo(
                 Items.graphite, new BasicBulletType(7.5f, 50){{
+                    visual = ProjectileVisual.charged;
                     hitSize = 4.8f;
                     width = 15f;
                     height = 21f;
@@ -4345,6 +4349,7 @@ public class Blocks{
                     frontColor = Pal.graphiteAmmoFront;
                 }},
                 Items.thorium, new BasicBulletType(8f, 80){{
+                    visual = ProjectileVisual.charged;
                     hitSize = 5;
                     width = 16f;
                     height = 23f;
@@ -4357,6 +4362,7 @@ public class Blocks{
                     frontColor = Pal.thoriumAmmoFront;
                 }},
                 Items.pyratite, new BasicBulletType(7f, 70){{
+                    visual = ProjectileVisual.charged;
                     hitSize = 5;
                     width = 16f;
                     height = 21f;
@@ -4479,6 +4485,7 @@ public class Blocks{
                 buildingDamageMultiplier = 0.3f;
             }},
             Items.carbide, new BasicBulletType(12f, 325f/0.75f){{
+                visual = ProjectileVisual.charged;
                 width = 15f;
                 height = 21f;
                 hitSize = 7f;
@@ -4504,6 +4511,7 @@ public class Blocks{
                 fragVelocityMin = 1f;
 
                 fragBullet = new BasicBulletType(8.1f, 227f){{
+                    visual = ProjectileVisual.fragment;
                     lifetime = 8f;
                     width = 11f;
                     height = 14f;
@@ -5159,6 +5167,7 @@ public class Blocks{
                 shootSound = Sounds.shootAfflict;
 
                 fragBullet = intervalBullet = new BasicBulletType(3f, 35){{
+                    visual = ProjectileVisual.electric;
                     width = 9f;
                     hitSize = 5f;
                     height = 15f;
@@ -6034,6 +6043,7 @@ public class Blocks{
             loopSoundVolume = 1.3f;
 
             shootType = new FlakBulletType(8f, 70f){{
+                visual = ProjectileVisual.plasma;
                 sprite = "missile-large";
 
                 lifetime = 40f;

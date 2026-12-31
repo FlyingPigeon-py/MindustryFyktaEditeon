@@ -795,25 +795,12 @@ public class Generators{
 
         generate("ore-icons", () -> {
             content.blocks().<OreBlock>each(b -> b instanceof OreBlock, ore -> {
-                int shadowColor = Color.rgba8888(0, 0, 0, 0.3f);
-
                 for(int i = 0; i < ore.variants; i++){
                     //get base image to draw on
                     Pixmap base = get(ore.variantRegions[i]);
-                    Pixmap image = base.copy();
-
-                    int offset = image.width / tilesize - 1;
-
-                    for(int x = 0; x < image.width; x++){
-                        for(int y = offset; y < image.height; y++){
-                            //draw semi transparent background
-                            if(base.getA(x, y - offset) != 0){
-                                image.setRaw(x, y, Pixmap.blend(shadowColor, base.getRaw(x, y)));
-                            }
-                        }
-                    }
-
-                    image.draw(base, true);
+                    //draw semi transparent background
+                    Pixmap image = OreBlock.withShadow(new PixmapRegion(base));
+                    base.dispose();
 
                     replace(ore.variantRegions[i], image);
 
@@ -821,6 +808,7 @@ public class Generators{
 
                     save(image, "block-" + ore.name + "-full");
                     save(image, "../ui/block-" + ore.name + "-ui");
+                    image.dispose();
                 }
             });
         });

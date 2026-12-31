@@ -1,5 +1,6 @@
 package mindustry.entities.bullet;
 
+import mindustry.content.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
 
@@ -14,6 +15,7 @@ public class MissileBulletType extends BasicBulletType{
         width = 8f;
         height = 8f;
         hitSound = Sounds.explosion;
+        trailEffect = Fx.missileExhaust;
         trailChance = 0.2f;
         lifetime = 52f;
     }

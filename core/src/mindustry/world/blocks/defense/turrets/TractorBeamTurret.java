@@ -157,7 +157,7 @@ public class TractorBeamTurret extends BaseTurret{
             Draw.rect(baseRegion, x, y);
             //pulled forwards by its own beam
             float offset = any ? strength * (0.9f + Mathf.absin(Time.time, 1.2f, 0.7f)) : 0f, dx = x + Angles.trnsx(rotation, offset), dy = y + Angles.trnsy(rotation, offset);
-            Drawf.shadow(region, dx - (size / 2f), dy - (size / 2f), rotation - 90);
+            Drawf.sunShadow(region, dx, dy, rotation - 90, size * 0.7f);
             Draw.rect(region, dx, dy, rotation - 90);
 
             //draw laser if applicable

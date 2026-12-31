@@ -1,8 +1,11 @@
 package mindustry.entities.bullet;
 
+import arc.graphics.*;
 import arc.math.*;
+import arc.util.*;
 import mindustry.content.*;
 import mindustry.gen.*;
+import mindustry.graphics.*;
 
 public class ArtilleryBulletType extends BasicBulletType{
     public float trailMult = 1f, trailSize = 4f;

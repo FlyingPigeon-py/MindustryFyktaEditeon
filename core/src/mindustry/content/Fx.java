@@ -35,10 +35,10 @@ public class Fx{
 
         alpha(e.fin() + 0.5f);
         float offset = Mathf.lerp(0f, 180f, e.fout());
-        color(0f, 0f, 0f, 0.44f);
-        rect(block.fullIcon, e.x - offset * 4f, e.y, (float)block.size * 8f, (float)block.size * 8f);
+        float x = e.x + offset, y = e.y + offset * 5f;
+        Drawf.sunShadow(block.fullIcon, x, y, 0f, offset * 7f);
         color(Color.white);
-        rect(block.fullIcon, e.x + offset, e.y + offset * 5f, (float)block.size * 8f, (float)block.size * 8f);
+        rect(block.fullIcon, x, y, (float)block.size * 8f, (float)block.size * 8f);
     }),
 
     trailFade = new Effect(400f, e -> {
@@ -317,10 +317,12 @@ public class Fx{
         float x = Tmp.v1.x, y = Tmp.v1.y;
 
         scl(e.fout(Interp.pow3Out) * 1.05f);
+        float height = e.fslope() * 10f;
+        float sx = x + Sun.x(height), sy = y + Sun.y(height);
         if(data.item instanceof Block block){
-            Drawf.squareShadow(x, y, block.size * tilesize * 1.85f, 1f);
+            Drawf.squareShadow(sx, sy, block.size * tilesize * 1.85f, Sun.alpha(height));
         }else if(data.item instanceof UnitType unit){
-            unit.drawSoftShadow(e.x, e.y, e.rotation, 1f);
+            unit.drawSoftShadow(sx, sy, e.rotation, Sun.alpha(height));
         }
 
         mixcol(Pal.accent, e.fin());
@@ -1069,18 +1071,18 @@ public class Fx{
     instBomb = new Effect(15f, 100f, e -> {
         color(Pal.bulletYellowBack);
         stroke(e.fout() * 4f);
-        Lines.circle(e.x, e.y, 4f + e.finpow() * 20f);
+        Lines.circle(e.x, e.y, 3f + e.finpow() * 11f);
 
         for(int i = 0; i < 4; i++){
-            Drawf.tri(e.x, e.y, 6f, 80f * e.fout(), i*90 + 45);
+            Drawf.tri(e.x, e.y, 3f, 21f * e.fout(), i*90 + 45);
         }
 
         color();
         for(int i = 0; i < 4; i++){
-            Drawf.tri(e.x, e.y, 3f, 30f * e.fout(), i*90 + 45);
+            Drawf.tri(e.x, e.y, 1.5f, 12f * e.fout(), i*90 + 45);
         }
 
-        Drawf.light(e.x, e.y, 150f, Pal.bulletYellowBack, 0.9f * e.fout());
+        Drawf.light(e.x, e.y, 45f, Pal.bulletYellowBack, 0.42f * e.fout());
     }),
 
     instTrail = new Effect(30, e -> {
@@ -1098,21 +1100,21 @@ public class Fx{
         Drawf.light(e.x, e.y, 60f, Pal.bulletYellowBack, 0.6f * e.fout());
     }),
 
-    instShoot = new Effect(24f, e -> {
+    instShoot = new Effect(13f, e -> {
         e.scaled(10f, b -> {
             color(Color.white, Pal.bulletYellowBack, b.fin());
             stroke(b.fout() * 3f + 0.2f);
-            Lines.circle(b.x, b.y, b.fin() * 50f);
+            Lines.circle(b.x, b.y, b.fin() * 17f);
         });
 
         color(Pal.bulletYellowBack);
 
         for(int i : Mathf.signs){
-            Drawf.tri(e.x, e.y, 13f * e.fout(), 85f, e.rotation + 90f * i);
-            Drawf.tri(e.x, e.y, 13f * e.fout(), 50f, e.rotation + 20f * i);
+            Drawf.tri(e.x, e.y, 4f * e.fout(), 17f * e.fout(), e.rotation + 90f * i);
+            Drawf.tri(e.x, e.y, 4f * e.fout(), 25f * e.fout(), e.rotation + 20f * i);
         }
 
-        Drawf.light(e.x, e.y, 180f, Pal.bulletYellowBack, 0.9f * e.fout());
+        Drawf.light(e.x, e.y, 54f, Pal.bulletYellowBack, 0.55f * e.fout());
     }),
 
     instHit = new Effect(20f, 200f, e -> {
@@ -1125,22 +1127,22 @@ public class Fx{
 
             for(int j = 0; j < 5; j++){
                 float rot = e.rotation + Mathf.randomSeedRange(e.id + j, 50f);
-                float w = 23f * e.fout() * m;
-                Drawf.tri(e.x, e.y, w, (80f + Mathf.randomSeedRange(e.id + j, 40f)) * m, rot);
-                Drawf.tri(e.x, e.y, w, 20f * m, rot + 180f);
+                float w = 5f * e.fout() * m;
+                Drawf.tri(e.x, e.y, w, (19f + Mathf.randomSeedRange(e.id + j, 11f)) * m * e.fout(), rot + 180f);
+                Drawf.tri(e.x, e.y, w, 6f * m * e.fout(), rot);
             }
         }
 
         e.scaled(10f, c -> {
             color(Pal.bulletYellow);
             stroke(c.fout() * 2f + 0.2f);
-            Lines.circle(e.x, e.y, c.fin() * 30f);
+            Lines.circle(e.x, e.y, c.fin() * 12f);
         });
 
         e.scaled(12f, c -> {
             color(Pal.bulletYellowBack);
-            randLenVectors(e.id, 25, 5f + e.fin() * 80f, e.rotation, 60f, (x, y) -> {
-                Fill.square(e.x + x, e.y + y, c.fout() * 3f, 45f);
+            randLenVectors(e.id, 12, 3f + e.fin() * 40f, e.rotation + 180f, 60f, (x, y) -> {
+                Fill.square(e.x + x, e.y + y, c.fout() * 1.25f, 45f);
             });
         });
     }),
@@ -1320,19 +1322,25 @@ public class Fx{
         Drawf.light(e.x, e.y, 50f, Pal.missileYellowBack, 0.8f * e.fout());
     }),
 
-    artilleryTrail = new Effect(50, e -> {
-        color(e.color);
-        Fill.circle(e.x, e.y, e.rotation * e.fout());
-    }).layer(Layer.bullet - 0.01f),
+    artilleryTrail = new Effect(24f, e -> {
+        color(e.color, Color.lightGray, 0.68f);
+        alpha(0.32f * e.fout());
+        float drift = Mathf.randomSeed(e.id, -0.9f, 0.9f) * e.fin();
+        ImpactRenderer.smoke(e.x, e.y, drift, e.fin(), e.rotation * (0.32f + e.fin() * 0.65f));
+        Draw.z(Layer.bullet - 0.003f);
+        color(e.color, Color.white, 0.35f * e.fout());
+        Fill.square(e.x + drift * 5f, e.y + Mathf.randomSeed(e.id + 1, -4.5f, 4.5f) * e.fin(), 0.95f * e.fout(), 45f);
+    }).layer(Layer.bullet - 0.08f),
 
-    incendTrail = new Effect(50, e -> {
-        color(Pal.lightOrange);
-        Fill.circle(e.x, e.y, e.rotation * e.fout());
+    incendTrail = new Effect(34, e -> {
+        color(Pal.lightOrange, Pal.lighterOrange, e.fout());
+        float drift = Mathf.randomSeed(e.id, -3f, 3f) * e.fin(), size = e.rotation * 0.8f * e.fout();
+        Fill.square(e.x + drift, e.y + e.finpow() * 4f, size, 45f);
     }),
 
-    missileTrail = new Effect(50, e -> {
-        color(e.color);
-        Fill.circle(e.x, e.y, e.rotation * e.fout());
+    missileTrail = new Effect(36, e -> {
+        color(e.color, 0.75f * e.fout());
+        Fill.circle(e.x, e.y, e.rotation * 0.85f * e.foutpow());
     }).layer(Layer.bullet - 0.001f), //below bullets
 
     missileTrailShort = new Effect(22, e -> {
@@ -2226,7 +2234,10 @@ public class Fx{
         color(Pal.lightFlame, Pal.darkFlame, Color.gray, e.fin());
 
         randLenVectors(e.id, 12, e.finpow() * 60f, e.rotation, 10f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, 0.65f + e.fout() * 1.5f);
+            float size = 0.65f + e.fout() * 1.5f;
+            alpha(0.35f + 0.55f * e.fout());
+            Drawf.tri(e.x + x, e.y + y, size * 1.8f, size * 4f, Mathf.angle(x, y) + 180f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, size);
         });
     }).followParent(false),
 
@@ -2234,7 +2245,10 @@ public class Fx{
         color(Pal.lightPyraFlame, Pal.darkPyraFlame, Color.gray, e.fin());
 
         randLenVectors(e.id, 13, e.finpow() * 70f, e.rotation, 10f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, 0.65f + e.fout() * 1.6f);
+            float size = 0.65f + e.fout() * 1.6f;
+            alpha(0.35f + 0.55f * e.fout());
+            Drawf.tri(e.x + x, e.y + y, size * 1.8f, size * 4f, Mathf.angle(x, y) + 180f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, size);
         });
     }).followParent(false),
 
@@ -2246,114 +2260,24 @@ public class Fx{
         });
     }),
 
-    casing1 = new Effect(30f, e -> {
-        color(Pal.lightOrange, Color.lightGray, Pal.lightishGray, e.fin());
-        alpha(e.fout(0.3f));
-        float rot = Math.abs(e.rotation) + 90f;
-        int i = -Mathf.sign(e.rotation);
-
-        float len = (2f + e.finpow() * 6f) * i;
-        float lr = rot + e.fin() * 30f * i;
-        Fill.rect(
-            e.x + trnsx(lr, len) + Mathf.randomSeedRange(e.id + i + 7, 3f * e.fin()),
-            e.y + trnsy(lr, len) + Mathf.randomSeedRange(e.id + i + 8, 3f * e.fin()),
-            1f, 2f, rot + e.fin() * 50f * i
-        );
-
-    }).layer(Layer.bullet),
-
-    casing2 = new Effect(34f, e -> {
-        color(Pal.lightOrange, Color.lightGray, Pal.lightishGray, e.fin());
-        alpha(e.fout(0.5f));
-        float rot = Math.abs(e.rotation) + 90f;
-        int i = -Mathf.sign(e.rotation);
-        float len = (2f + e.finpow() * 10f) * i;
-        float lr = rot + e.fin() * 20f * i;
-        rect(Core.atlas.find("casing"),
-            e.x + trnsx(lr, len) + Mathf.randomSeedRange(e.id + i + 7, 3f * e.fin()),
-            e.y + trnsy(lr, len) + Mathf.randomSeedRange(e.id + i + 8, 3f * e.fin()),
-            2f, 3f, rot + e.fin() * 50f * i
-        );
-    }).layer(Layer.bullet),
-
-    casing3 = new Effect(40f, e -> {
-        color(Pal.lightOrange, Pal.lightishGray, Pal.lightishGray, e.fin());
-        alpha(e.fout(0.5f));
-        float rot = Math.abs(e.rotation) + 90f;
-        int i = -Mathf.sign(e.rotation);
-        float len = (4f + e.finpow() * 9f) * i;
-        float lr = rot + Mathf.randomSeedRange(e.id + i + 6, 20f * e.fin()) * i;
-
-        rect(Core.atlas.find("casing"),
-            e.x + trnsx(lr, len) + Mathf.randomSeedRange(e.id + i + 7, 3f * e.fin()),
-            e.y + trnsy(lr, len) + Mathf.randomSeedRange(e.id + i + 8, 3f * e.fin()),
-            2.5f, 4f,
-            rot + e.fin() * 50f * i
-        );
-    }).layer(Layer.bullet),
-
-    casing4 = new Effect(45f, e -> {
-        color(Pal.lightOrange, Pal.lightishGray, Pal.lightishGray, e.fin());
-        alpha(e.fout(0.5f));
-        float rot = Math.abs(e.rotation) + 90f;
-        int i = -Mathf.sign(e.rotation);
-        float len = (4f + e.finpow() * 9f) * i;
-        float lr = rot + Mathf.randomSeedRange(e.id + i + 6, 20f * e.fin()) * i;
-
-        rect(Core.atlas.find("casing"),
-        e.x + trnsx(lr, len) + Mathf.randomSeedRange(e.id + i + 7, 3f * e.fin()),
-        e.y + trnsy(lr, len) + Mathf.randomSeedRange(e.id + i + 8, 3f * e.fin()),
-        3f, 6f,
-        rot + e.fin() * 50f * i
-        );
-    }).layer(Layer.bullet),
-
-    casing2Double = new Effect(34f, e -> {
-        color(Pal.lightOrange, Color.lightGray, Pal.lightishGray, e.fin());
-        alpha(e.fout(0.5f));
-        float rot = Math.abs(e.rotation) + 90f;
-        for(int i : Mathf.signs){
-            float len = (2f + e.finpow() * 10f) * i;
-            float lr = rot + e.fin() * 20f * i;
-            rect(Core.atlas.find("casing"),
-            e.x + trnsx(lr, len) + Mathf.randomSeedRange(e.id + i + 7, 3f * e.fin()),
-            e.y + trnsy(lr, len) + Mathf.randomSeedRange(e.id + i + 8, 3f * e.fin()),
-            2f, 3f, rot + e.fin() * 50f * i
-            );
-        }
-
-    }).layer(Layer.bullet),
-
-    casing3Double = new Effect(40f, e -> {
-        color(Pal.lightOrange, Pal.lightishGray, Pal.lightishGray, e.fin());
-        alpha(e.fout(0.5f));
-        float rot = Math.abs(e.rotation) + 90f;
-
-        for(int i : Mathf.signs){
-            float len = (4f + e.finpow() * 9f) * i;
-            float lr = rot + Mathf.randomSeedRange(e.id + i + 6, 20f * e.fin()) * i;
-
-            rect(Core.atlas.find("casing"),
-            e.x + trnsx(lr, len) + Mathf.randomSeedRange(e.id + i + 7, 3f * e.fin()),
-            e.y + trnsy(lr, len) + Mathf.randomSeedRange(e.id + i + 8, 3f * e.fin()),
-            2.5f, 4f,
-            rot + e.fin() * 50f * i
-            );
-        }
-
-    }).layer(Layer.bullet),
+    casing1 = Casing.small.effect(false),
+    casing2 = Casing.medium.effect(false),
+    casing3 = Casing.large.effect(false),
+    casing4 = Casing.heavy.effect(false),
+    casing2Double = Casing.medium.effect(true),
+    casing3Double = Casing.large.effect(true),
 
     railShoot = new Effect(24f, e -> {
         e.scaled(10f, b -> {
             color(Color.white, Color.lightGray, b.fin());
             stroke(b.fout() * 3f + 0.2f);
-            Lines.circle(b.x, b.y, b.fin() * 50f);
+            Lines.circle(b.x, b.y, b.fin() * 18f);
         });
 
         color(Pal.orangeSpark);
 
         for(int i : Mathf.signs){
-            Drawf.tri(e.x, e.y, 13f * e.fout(), 85f, e.rotation + 90f * i);
+            Drawf.tri(e.x, e.y, 4f * e.fout(), 23f * e.fout(), e.rotation + 90f * i);
         }
     }),
 
@@ -2371,7 +2295,7 @@ public class Fx{
         color(Pal.orangeSpark);
 
         for(int i : Mathf.signs){
-            Drawf.tri(e.x, e.y, 10f * e.fout(), 60f, e.rotation + 140f * i);
+            Drawf.tri(e.x, e.y, 4f * e.fout(), 24f * e.fout(), e.rotation + 140f * i);
         }
     }),
 
@@ -2570,11 +2494,11 @@ public class Fx{
             if(fin <= 1f){
                 Tmp.v1.trns(angle, fin * 24f * len);
 
-                alpha((0.5f - Math.abs(fin - 0.5f)) * 2f);
-                Fill.circle(e.x + Tmp.v1.x, e.y + Tmp.v1.y, 0.5f + fout * 4f);
+                alpha((0.5f - Math.abs(fin - 0.5f)) * 0.8f);
+                ImpactRenderer.smoke(e.x, e.y, Tmp.v1.x, Tmp.v1.y, 0.5f + fout * 4f);
             }
         }
-    }),
+    }).layer(Layer.bullet - 0.08f),
 
     smokeCloud = new Effect(70, e -> {
         randLenVectors(e.id, e.fin(), 30, 30f, (x, y, fin, fout) -> {
@@ -3011,5 +2935,39 @@ public class Fx{
         Lines.rect(rect);
 
         Draw.reset();
+    }),
+    railPulse = new Effect(14f, 1200f, BeamRenderer::rail).layer(Layer.bullet),
+    missileExhaust = new Effect(32f, e -> {
+        color(e.color, Color.lightGray, 0.66f + e.fin() * 0.34f);
+        alpha(0.48f * e.fout());
+        float drift = Mathf.randomSeed(e.id, -2f, 2f) * e.fin();
+        ImpactRenderer.smoke(e.x, e.y, drift, e.fin() * 1.6f, e.rotation * (0.6f + e.fin() * 1.5f));
+    }).layer(Layer.bullet - 0.08f),
+    projectileShot = new Effect(9f, 120f, ProjectileRenderer::drawShot),
+    projectileHit = new Effect(13f, 120f, ProjectileRenderer::drawHit),
+    projectileBlast = new Effect(26f, 240f, ProjectileRenderer::drawBlast),
+    roundTrailFade = new Effect(16f, 360f, e -> {
+        if(e.data instanceof ProjectileRenderer.Fade fade){
+            ProjectileRenderer.trail(fade.trail(), fade.kind(), fade.type(), fade.time(), fade.seed(), e.fout());
+        }
+    }).layer(Layer.bullet - 0.06f),
+    roundSmoke = new Effect(15f, e -> {
+        color(Color.lightGray, Color.gray, e.fin());
+        alpha(0.44f * e.fout());
+        if(!Lod.l1 || Groups.effect.size() > 384){
+            float offset = e.finpow() * 6f;
+            ImpactRenderer.smoke(e.x, e.y, trnsx(e.rotation, offset), trnsy(e.rotation, offset), 1.2f + e.fin() * 2f);
+        }else{
+            randLenVectors(e.id, 4, e.finpow() * 9f, e.rotation, 19f, (x, y) -> {
+                ImpactRenderer.smoke(e.x, e.y, x, y, 0.6f + e.fin() * 1.6f);
+            });
+        }
+    }).layer(Layer.bullet - 0.07f),
+    roundHit = new Effect(10f, e -> {
+        color(Color.white, e.color, e.fin());
+        stroke(0.35f + e.fout() * 0.75f);
+        randLenVectors(e.id, 5, e.finpow() * 12f, e.rotation + 180f, 57f, (x, y) -> {
+            lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 3.5f * e.fout());
+        });
     });
 }

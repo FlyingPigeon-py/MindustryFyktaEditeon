@@ -31,6 +31,9 @@ public class EnhancedRenderer{
     public final ImpactRenderer impacts = new ImpactRenderer();
     public final BuildRenderer builds = new BuildRenderer();
 
+    private final ResolutionScaler scaler = new ResolutionScaler();
+    private long lastFrame;
+
     private boolean loaded, failed, active;
     private boolean lighting, distortion, grading, clouds;
     private float relief, scale = 1f;
@@ -40,7 +43,7 @@ public class EnhancedRenderer{
     private final HdrBuffer[] mips = new HdrBuffer[bloomLevels];
     private Texture noise;
 
-    private Shader surface, extract, down, up, composite, overlay, shadows;
+    private Shader surface, extract, down, up, composite, overlay;
     private Shader water, slag, cryofluid, tar, shield;
 
     private final float[] waves = new float[maxWaves * 4];
@@ -88,14 +91,32 @@ public class EnhancedRenderer{
         }
 
         active = enabled;
-        scale = Mathf.clamp(settings.getInt("enhancedscale", 100) / 100f, 0.5f, 1f);
         if(!active) return;
+
+        updateScale();
 
         lighting = settings.getBool("enhancedlighting", true);
         distortion = settings.getBool("enhanceddistortion", true);
         grading = settings.getBool("enhancedgrading", true);
         clouds = settings.getBool("enhancedclouds", true);
         relief = settings.getInt("enhancedrelief", 100) / 100f;
+    }
+
+    private void updateScale(){
+        float time = Time.timeSinceNanos(lastFrame) / 1000000f;
+        lastFrame = Time.nanos();
+
+        if(!settings.getBool("enhancedautoscale", true)){
+            scaler.reset();
+        }else if(time > 250f || !state.isPlaying()){
+            //loading, a paused game or a hidden window say nothing about performance
+            scaler.restart();
+        }else{
+            scaler.update(time, 1000f / Math.min(settings.getInt("fpscap", 240), 60));
+        }
+
+        //the manual setting is the upper limit
+        scale = Mathf.clamp(settings.getInt("enhancedscale", 100) / 100f * scaler.scale(), 0.5f, 1f);
     }
 
     private void load(){
@@ -120,7 +141,6 @@ public class EnhancedRenderer{
             down = new ScreenShader("enhanced/bloomdown");
             up = new ScreenShader("enhanced/bloomup");
             composite = new ScreenShader("enhanced/final");
-            shadows = new Shaders.LoadShader("enhanced/shadows", "default");
 
             water = new Shaders.SurfaceShader("enhanced/water");
             slag = new Shaders.SurfaceShader("enhanced/slag");
@@ -190,6 +210,7 @@ public class EnhancedRenderer{
             camera(s);
             s.setUniformf("u_pixel", 1f / scene.getWidth(), 1f / scene.getHeight());
             s.setUniformf("u_mapsize", Math.max(world.width(), 1), Math.max(world.height(), 1));
+            s.setUniformf("u_sun", Sun.lightX, Sun.lightY);
             s.setUniformf("u_zoom", scene.getWidth() / Core.camera.width);
             s.setUniformf("u_relief", relief);
             s.setUniformf("u_dynamic", lighting ? 1f : 0f);
@@ -278,15 +299,6 @@ public class EnhancedRenderer{
         });
 
         Blending.normal.apply();
-    }
-
-    /** Draws block shadows with the sun-direction shader. The region must be aligned to the tile grid of the shadow map. */
-    public void drawShadows(TextureRegion region){
-        Draw.shader(shadows, false);
-        shadows.bind();
-        shadows.setUniformf("u_mapsize", world.width(), world.height());
-        Draw.rect(region, Core.camera.position.x, Core.camera.position.y, Core.camera.width, Core.camera.height);
-        Draw.shader();
     }
 
     private static void camera(Shader s){

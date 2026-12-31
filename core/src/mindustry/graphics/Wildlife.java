@@ -291,8 +291,8 @@ public class Wildlife{
             case butterfly, moth -> {
                 float height = 5f + Mathf.sin(c.time + c.seed, 21f, 1.6f), flap = 0.25f + Math.abs(Mathf.sin(c.time + c.seed, 3.4f - c.fear, 1f)) * 0.85f;
                 Draw.z(Layer.blockOver);
-                Draw.color(0f, 0f, 0f, 0.22f * alpha);
-                wings(c, wing, c.x - height * 0.7f, c.y - height, s, flap);
+                Draw.color(0f, 0f, 0f, Pal.shadow.a * Sun.alpha(height) * alpha);
+                wings(c, wing, c.x + Sun.x(height), c.y + Sun.y(height), s, flap);
 
                 Draw.z(Layer.flyingUnitLow - 1f);
                 Draw.color(c.color, alpha);
@@ -314,9 +314,10 @@ public class Wildlife{
                 boolean isCrab = c.kind == Kind.crab;
                 boolean moving = c.speed > 0f || c.fear > 0f;
                 Draw.z(Layer.block - 0.5f);
-                Draw.color(0f, 0f, 0f, 0.35f * alpha);
+                float height = 0.8f * s;
+                Draw.color(0f, 0f, 0f, Pal.shadow.a * Sun.alpha(height) * alpha);
                 TextureRegion region = isCrab ? crab : beetle;
-                Draw.rect(region, c.x - 0.5f, c.y - 0.6f, region.width * region.scl() * s, region.height * region.scl() * s, c.rotation - 90f);
+                Draw.rect(region, c.x + Sun.x(height), c.y + Sun.y(height), region.width * region.scl() * s, region.height * region.scl() * s, c.rotation - 90f);
 
                 //legs
                 Draw.color(tmp.set(c.color).mul(0.7f), alpha);
@@ -340,8 +341,9 @@ public class Wildlife{
                 //birds glide for a while after some strokes
                 float glide = Mathf.clamp(Mathf.sin(c.time + c.seed, 45f, 2f) + 0.7f), flap = 1f - Math.abs(Mathf.sin(c.time + c.seed, 5f, 0.55f)) * glide;
                 Draw.z(Layer.flyingUnitLow - 2f);
-                Draw.color(0f, 0f, 0f, 0.2f * alpha);
-                bird(c, c.x - 20f, c.y - 24f, s, flap);
+                float height = 31f;
+                Draw.color(0f, 0f, 0f, Pal.shadow.a * Sun.alpha(height) * alpha);
+                bird(c, c.x + Sun.x(height), c.y + Sun.y(height), s, flap);
                 Draw.z(Layer.flyingUnit + 1f);
                 Draw.color(c.color, alpha);
                 bird(c, c.x, c.y, s, flap);
