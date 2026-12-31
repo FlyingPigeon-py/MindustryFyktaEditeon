@@ -160,6 +160,8 @@ public class Effect{
     }
 
     protected void add(float x, float y, float rotation, Color color, Object data){
+        ImpactRenderer.effect(this, x, y);
+
         var entity = EffectState.create();
         entity.effect = this;
         entity.rotation = baseRotation + rotation;

@@ -1,12 +1,14 @@
 package mindustry.world.draw;
 
 import arc.*;
+import arc.graphics.*;
 import arc.graphics.g2d.*;
 import arc.math.*;
 import arc.struct.*;
 import arc.util.*;
 import mindustry.ctype.*;
 import mindustry.entities.part.*;
+import mindustry.entities.part.DrawPart.*;
 import mindustry.entities.units.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
@@ -18,6 +20,28 @@ import mindustry.world.blocks.defense.turrets.Turret.*;
 /** Extend to implement custom drawing behavior for a turret. */
 public class DrawTurret extends DrawBlock{
     protected static final Rand rand = new Rand();
+    /** Color of the inside of a turret, visible when its panels are open. */
+    protected static final Color insideColor = Color.valueOf("24242c");
+
+    /** Snaps back with a shot, and returns more slowly towards the end. */
+    public static final PartProgress kick = p -> p.recoil * p.recoil;
+    /** Opens right after a shot, and closes again shortly before the next one. */
+    public static final PartProgress vent = p -> {
+        float time = 1f - Mathf.clamp(p.recoil);
+        return Interp.smooth.apply(Mathf.clamp(time / 0.12f)) * (1f - Interp.smooth.apply(Mathf.curve(time, 0.5f, 1f)));
+    };
+    /** Follows the charge before a shot, and closes after it. */
+    public static final PartProgress charged = p -> Math.max(Interp.pow2Out.apply(Mathf.clamp(p.charge)), Interp.smooth.apply(Mathf.clamp(p.recoil)));
+
+    /** @return fast shaking while the turret is firing. */
+    public static PartProgress shake(float offset){
+        return p -> p.warmup * Mathf.absin(Time.time + offset + p.x * 0.7f, 0.9f, 1f);
+    }
+
+    /** @return slow movement of a turret that is ready to fire, combined with something else. */
+    public static PartProgress idle(PartProgress other, float amount){
+        return p -> Math.max(other.get(p), p.warmup * Mathf.absin(Time.time + p.x, 6f, amount));
+    }
 
     public Seq<DrawPart> parts = new Seq<>();
     public ObjectMap<UnlockableContent, DrawPart[]> ammoParts = new ObjectMap<>();
@@ -33,6 +57,46 @@ public class DrawTurret extends DrawBlock{
     }
 
     public DrawTurret(){
+    }
+
+    /** Adds a part that slides into the turret. */
+    public DrawTurret barrel(String suffix, float moveX, float moveY, PartProgress progress, int recoilIndex){
+        var part = new RegionPart(suffix);
+        part.under = true;
+        part.moveX = moveX;
+        part.moveY = moveY;
+        part.progress = progress;
+        part.recoilIndex = recoilIndex;
+        parts.add(part);
+        return this;
+    }
+
+    public DrawTurret barrel(String suffix, float moveY, PartProgress progress){
+        return barrel(suffix, 0f, moveY, progress, -1);
+    }
+
+    /** Adds a left and right part that move away from the center. */
+    public DrawTurret panels(String suffix, float moveX, float moveY, float rotation, PartProgress progress){
+        for(int side : Mathf.signs){
+            var part = new RegionPart(suffix + (side == -1 ? "-l" : "-r"));
+            part.moveX = moveX * side;
+            part.moveY = moveY;
+            part.moveRot = -rotation * side;
+            part.progress = progress;
+            parts.add(part);
+        }
+        return this;
+    }
+
+    /** Adds the glowing inside of the turret below its panels. Has to be added before them. */
+    public DrawTurret inside(Color hot, PartProgress progress){
+        var part = new RegionPart("-vent");
+        part.outline = false;
+        part.color = insideColor;
+        part.colorTo = hot;
+        part.progress = progress;
+        parts.add(part);
+        return this;
     }
 
     /** Format: [unlockableContent1, seq1, unlockableContent2, seq2...] */

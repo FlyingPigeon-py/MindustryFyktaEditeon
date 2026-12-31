@@ -20,7 +20,7 @@ public class StaticTree extends StaticWall{
 
         TextureRegion r = Tmp.tr1;
         r.set(reg);
-        int crop = (r.width - tilesize*4) / 2;
+        int crop = (r.width - (int)(tilesize * 4 / r.scale)) / 2;
         float ox = 0;
         float oy = 0;
 
@@ -42,6 +42,6 @@ public class StaticTree extends StaticWall{
                 }
             }
         }
-        Draw.rect(r, tile.drawx() + ox * Draw.scl, tile.drawy() + oy * Draw.scl);
+        Draw.rect(r, tile.drawx() + ox * r.scl(), tile.drawy() + oy * r.scl());
     }
 }

@@ -17,6 +17,7 @@ ios/libs/
 /ios/assets/
 /core/assets-raw/sprites/generated/
 /core/assets-raw/sprites_out/
+/core/assets-raw/sprites_hd/
 /annotations/build/
 /annotations/out/
 /net/build/
@@ -55,6 +56,7 @@ version.properties
 
 core/assets/sprites/sprites*
 core/assets/sprites/fallback/
+core/assets/sprites/hd/
 core/assets/sprites/block_colors.png
 
 .attach_*

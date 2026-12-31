@@ -10,6 +10,7 @@ import mindustry.core.*;
 import mindustry.entities.bullet.*;
 import mindustry.game.*;
 import mindustry.gen.*;
+import mindustry.graphics.*;
 import mindustry.world.*;
 
 import static mindustry.Vars.*;
@@ -97,5 +98,6 @@ public class Lightning{
         }
 
         Fx.lightning.at(x, y, rotation, color, lines);
+        ImpactRenderer.lightning(lines, color);
     }
 }

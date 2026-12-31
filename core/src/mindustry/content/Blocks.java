@@ -1039,6 +1039,7 @@ public class Blocks{
         //region crafting
 
         graphitePress = new GenericCrafter("graphite-press"){{
+            drawer = new DrawMulti(new DrawDefault(), new DrawPress());
             requirements(Category.crafting, with(Items.copper, 75, Items.lead, 30));
 
             craftEffect = Fx.pulverizeMedium;
@@ -1051,6 +1052,7 @@ public class Blocks{
         }};
 
         multiPress = new GenericCrafter("multi-press"){{
+            drawer = new DrawMulti(new DrawDefault(), new DrawPress("-press", 1));
             requirements(Category.crafting, with(Items.titanium, 100, Items.silicon, 25, Items.lead, 100, Items.graphite, 50));
 
             craftEffect = Fx.pulverizeMedium;
@@ -1189,6 +1191,7 @@ public class Blocks{
         }};
 
         pyratiteMixer = new GenericCrafter("pyratite-mixer"){{
+            drawer = new DrawMulti(new DrawDefault(), new DrawRegion("-rotator", 2.2f, true));
             requirements(Category.crafting, with(Items.copper, 50, Items.lead, 25));
             hasItems = true;
             hasPower = true;
@@ -1204,6 +1207,7 @@ public class Blocks{
         }};
 
         blastMixer = new GenericCrafter("blast-mixer"){{
+            drawer = new DrawMulti(new DrawDefault(), new DrawRegion("-rotator", -2.2f, true));
             requirements(Category.crafting, with(Items.lead, 30, Items.titanium, 20));
             hasItems = true;
             hasPower = true;
@@ -1311,6 +1315,7 @@ public class Blocks{
         }};
 
         coalCentrifuge = new GenericCrafter("coal-centrifuge"){{
+            drawer = new DrawMulti(new DrawDefault(), new DrawRegion("-rotator", 9f, true));
             requirements(Category.crafting, with(Items.titanium, 20, Items.graphite, 40, Items.lead, 30));
             craftEffect = Fx.coalSmeltsmoke;
             outputItem = new ItemStack(Items.coal, 1);
@@ -2303,6 +2308,7 @@ public class Blocks{
         }};
 
         rotaryPump = new Pump("rotary-pump"){{
+            drawer = new DrawMulti(new DrawDefault(), new DrawRegion("-rotator", 4f, true), new DrawPumpLiquid());
             requirements(Category.liquid, with(Items.copper, 70, Items.metaglass, 50, Items.silicon, 20, Items.titanium, 35));
             pumpAmount = 0.2f;
             consumePower(0.3f);
@@ -2312,6 +2318,7 @@ public class Blocks{
         }};
 
         impulsePump = new Pump("impulse-pump"){{
+            drawer = new DrawMulti(new DrawDefault(), new DrawRegion("-rotator", -3f, true), new DrawPumpLiquid());
             requirements(Category.liquid, with(Items.copper, 80, Items.metaglass, 90, Items.silicon, 30, Items.titanium, 40, Items.thorium, 35));
             pumpAmount = 0.22f;
             consumePower(1.3f);
@@ -3435,6 +3442,8 @@ public class Blocks{
         }};
 
         scorch = new ItemTurret("scorch"){{
+            drawer = new DrawTurret()
+                .barrel("-nozzle-l", -0.9f, DrawTurret.shake(0f)).barrel("-nozzle-r", -0.9f, DrawTurret.shake(3f));
             requirements(Category.turret, with(Items.copper, 25, Items.graphite, 22));
             ammo(
                 Items.coal, new BulletType(3.35f, 17f){{
@@ -3479,6 +3488,8 @@ public class Blocks{
         }};
 
         hail = new ItemTurret("hail"){{
+            drawer = new DrawTurret()
+                .barrel("-barrel", -1.6f, DrawTurret.kick).inside(Color.valueOf("ff8a3d"), PartProgress.recoil).panels("-pod", 1f, -0.4f, 0f, DrawTurret.vent);
             requirements(Category.turret, with(Items.copper, 40, Items.graphite, 17));
             ammo(
                 Items.graphite, new ArtilleryBulletType(3f, 20){{
@@ -3545,6 +3556,8 @@ public class Blocks{
         }};
 
         wave = new LiquidTurret("wave"){{
+            drawer = new DrawTurret()
+                .barrel("-nozzle", -1f, DrawTurret.shake(0f));
             requirements(Category.turret, with(Items.metaglass, 45, Items.lead, 75, Items.copper, 25));
             ammo(
                 Liquids.water,new LiquidBulletType(Liquids.water){{
@@ -3577,6 +3590,9 @@ public class Blocks{
         }};
 
         lancer = new PowerTurret("lancer"){{
+            drawer = new DrawTurret()
+                .barrel("-tip", -2.4f, DrawTurret.charged).inside(Pal.lancerLaser, DrawTurret.charged)
+                .panels("-fin", 1.4f, 0.3f, 0f, DrawTurret.charged).panels("-blade", 1.2f, -0.7f, 5f, DrawTurret.charged);
             requirements(Category.turret, with(Items.copper, 60, Items.lead, 70, Items.silicon, 60, Items.titanium, 30));
             range = 165f;
 
@@ -3618,6 +3634,8 @@ public class Blocks{
         }};
 
         arc = new PowerTurret("arc"){{
+            drawer = new DrawTurret()
+                .inside(Pal.lancerLaser, DrawTurret.idle(PartProgress.recoil, 0.6f)).panels("-fin", 1.1f, -0.2f, 0f, DrawTurret.idle(DrawTurret.vent, 0.4f));
             requirements(Category.turret, with(Items.copper, 50, Items.lead, 50));
             shootType = new LightningBulletType(){{
                 damage = 12;
@@ -3675,6 +3693,9 @@ public class Blocks{
         }};
 
         swarmer = new ItemTurret("swarmer"){{
+            recoils = 3;
+            drawer = new DrawTurret()
+                .barrel("-tube-0", 0f, -2.2f, DrawTurret.kick, 0).barrel("-tube-1", 0f, -2.2f, DrawTurret.kick, 1).barrel("-tube-2", 0f, -2.2f, DrawTurret.kick, 2);
             requirements(Category.turret, with(Items.graphite, 35, Items.titanium, 35, Items.plastanium, 45, Items.silicon, 30));
             ammo(
                 Items.blastCompound, new MissileBulletType(3.7f, 10){{
@@ -3870,6 +3891,9 @@ public class Blocks{
         }};
 
         tsunami = new LiquidTurret("tsunami"){{
+            drawer = new DrawTurret()
+                .barrel("-barrel-l", -1.4f, DrawTurret.shake(0f)).barrel("-barrel-r", -1.4f, DrawTurret.shake(3f))
+                .inside(Pal.lancerLaser, PartProgress.warmup.mul(0.6f)).panels("-armor", 1.5f, -0.3f, 0f, PartProgress.warmup);
             requirements(Category.turret, with(Items.metaglass, 100, Items.lead, 400, Items.titanium, 250, Items.thorium, 100));
             ammo(
                 Liquids.water, new LiquidBulletType(Liquids.water){{
@@ -3935,6 +3959,8 @@ public class Blocks{
         }};
 
         fuse = new ItemTurret("fuse"){{
+            drawer = new DrawTurret()
+                .barrel("-barrel", -2.6f, DrawTurret.kick).inside(Pal.lancerLaser, PartProgress.recoil).panels("-fin", 1.7f, -1.4f, 0f, DrawTurret.vent);
             requirements(Category.turret, with(Items.copper, 225, Items.graphite, 225, Items.thorium, 100));
 
             reload = 35f;
@@ -3975,6 +4001,8 @@ public class Blocks{
         }};
 
         ripple = new ItemTurret("ripple"){{
+            drawer = new DrawTurret()
+                .barrel("-barrel", -3f, DrawTurret.kick).inside(Color.valueOf("ff8a3d"), PartProgress.recoil).panels("-fin", 1.9f, 0f, 0f, DrawTurret.vent);
             requirements(Category.turret, with(Items.copper, 150, Items.graphite, 135, Items.titanium, 60));
             ammo(
                 Items.graphite, new ArtilleryBulletType(3f, 40){{
@@ -4226,6 +4254,9 @@ public class Blocks{
         }};
 
         foreshadow = new ItemTurret("foreshadow"){{
+            drawer = new DrawTurret()
+                .barrel("-rail-l", -1.5f, -3f, DrawTurret.kick, -1).barrel("-rail-r", 1.5f, -3f, DrawTurret.kick, -1)
+                .inside(Color.valueOf("ffd06b"), PartProgress.recoil).panels("-panel", 2f, -0.8f, 0f, DrawTurret.vent);
             float brange = range = 500f;
 
             requirements(Category.turret, with(Items.copper, 1000, Items.metaglass, 600, Items.surgeAlloy, 300, Items.plastanium, 200, Items.silicon, 600));
@@ -4271,6 +4302,10 @@ public class Blocks{
         }};
 
         spectre = new ItemTurret("spectre"){{
+            recoils = 2;
+            drawer = new DrawTurret()
+                .barrel("-barrel-l", 0f, -3.4f, DrawTurret.kick, 0).barrel("-barrel-r", 0f, -3.4f, DrawTurret.kick, 1)
+                .inside(Color.valueOf("ff8a3d"), PartProgress.warmup.mul(PartProgress.heat)).panels("-fin", 1.6f, 0f, 0f, PartProgress.warmup);
             requirements(Category.turret, with(Items.copper, 900, Items.graphite, 300, Items.surgeAlloy, 250, Items.plastanium, 175, Items.thorium, 250));
             ammo(
                 Items.graphite, new BasicBulletType(7.5f, 50){{
@@ -4339,6 +4374,9 @@ public class Blocks{
         }};
 
         meltdown = new LaserTurret("meltdown"){{
+            drawer = new DrawTurret()
+                .barrel("-barrel-l", -1.3f, -0.8f, PartProgress.warmup, -1).barrel("-barrel-r", 1.3f, -0.8f, PartProgress.warmup, -1)
+                .inside(Color.valueOf("ff8a3d"), PartProgress.heat).panels("-panel", 1.7f, 0f, 0f, PartProgress.warmup).panels("-wing", 2.4f, -0.6f, 3f, PartProgress.warmup);
             requirements(Category.turret, with(Items.copper, 1200, Items.lead, 350, Items.graphite, 300, Items.surgeAlloy, 325, Items.silicon, 325));
             shootEffect = Fx.shootBigSmoke2;
             shootCone = 40f;
@@ -4469,7 +4507,8 @@ public class Blocks{
             targetUnderBlocks = false;
             shake = 1f;
             ammoPerShot = 2;
-            drawer = new DrawTurret("reinforced-");
+            drawer = new DrawTurret("reinforced-")
+                .barrel("-barrel-l", -2.2f, DrawTurret.kick).barrel("-barrel-r", -2.2f, DrawTurret.kick).inside(Color.valueOf("8fe07a"), PartProgress.recoil).panels("-fin", 1.7f, -0.5f, 0f, DrawTurret.vent);
             shootY = -2;
             outlineColor = Pal.darkOutline;
             size = 3;

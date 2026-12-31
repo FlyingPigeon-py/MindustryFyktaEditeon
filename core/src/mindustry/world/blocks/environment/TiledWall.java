@@ -40,6 +40,11 @@ public class TiledWall extends StaticWall{
                 }
 
                 sizedRegions[size][v] = base.split(base.width / actualSize, base.height / actualSize);
+                for(var array : sizedRegions[size][v]){
+                    for(var part : array){
+                        part.scale = base.scale;
+                    }
+                }
             }
         }
     }

@@ -513,6 +513,11 @@ public class BlockRenderer{
         Tmp.tr1.set(shadows.getTexture());
         Tmp.tr1.set(u, v2, u2, v);
 
+        if(renderer.enhanced.active()){
+            renderer.enhanced.drawShadows(Tmp.tr1);
+            return;
+        }
+
         Draw.shader(Shaders.darkness);
         Draw.rect(Tmp.tr1, camera.position.x, camera.position.y, camera.width, camera.height);
         Draw.shader();
@@ -834,6 +839,7 @@ public class BlockRenderer{
 
         if(renderer.lights.enabled()){
             //draw lights
+            renderer.lights.glowScale = 0.35f;
             for(int i = 0; i < lightview.size; i++){
                 Tile tile = lightview.items[i];
                 Building entity = tile.build;
@@ -856,6 +862,7 @@ public class BlockRenderer{
                     }
                 }
             }
+            renderer.lights.glowScale = 1f;
         }
 
         if(drawQuadtreeDebug){

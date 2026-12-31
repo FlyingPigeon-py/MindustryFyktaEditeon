@@ -203,6 +203,24 @@ public class Fx{
         for(Vec2 p : lines){
             Fill.circle(p.x, p.y, Lines.getStroke() / 2f);
         }
+
+        if(renderer.enhanced.active()){
+            //short side branches and a wide halo; the bloom does the rest
+            rand.setSeed(e.id);
+            stroke(1.3f * e.fout());
+            for(int i = 1; i < lines.size - 1; i++){
+                Vec2 p = lines.get(i);
+                float ang = p.angleTo(lines.get(i + 1)) + rand.range(65f), len = rand.random(4f, 13f);
+                if(rand.chance(0.6f)) lineAngle(p.x, p.y, ang, len);
+            }
+
+            blend(EnhancedRenderer.glowBlend);
+            color(e.color, 0.35f * e.fout());
+            for(Vec2 p : lines){
+                rect("circle-shadow", p.x, p.y, 30f, 30f);
+            }
+            blend();
+        }
     }),
 
     coreBuildShockwave = new Effect(120, 500f, e -> {
@@ -396,21 +414,21 @@ public class Fx{
         color(Tmp.c1.set(e.color).mul(1.1f));
         //TODO doesn't respect rotation / size
         randLenVectors(e.id, 6, 17f * e.finpow(), (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 4f + 0.3f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 4f + 0.3f);
         });
     }).layer(Layer.debris),
 
     unitDust = new Effect(30, e -> {
         color(Tmp.c1.set(e.color).mul(1.3f));
         randLenVectors(e.id, 3, 8f * e.finpow(), e.rotation, 30f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 3f + 0.3f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 3f + 0.3f);
         });
     }).layer(Layer.debris),
 
     unitLandSmall = new Effect(30, e -> {
         color(Tmp.c1.set(e.color).mul(1.1f));
         randLenVectors(e.id, (int)(6 * e.rotation), 12f * e.finpow() * e.rotation, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 3f + 0.1f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 3f + 0.1f);
         });
     }).layer(Layer.debris),
 
@@ -423,7 +441,7 @@ public class Fx{
     crawlDust = new Effect(35, e -> {
         color(Tmp.c1.set(e.color).mul(1.6f));
         randLenVectors(e.id, 2, 10f * e.finpow(), (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fslope() * 4f + 0.3f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fslope() * 4f + 0.3f);
         });
     }).layer(Layer.debris),
 
@@ -526,7 +544,7 @@ public class Fx{
                     float fout = e.fout(Interp.pow5Out) * rand.random(0.5f, 1f);
                     float rad = fout * ((2f + intensity) * 2.35f);
 
-                    Fill.circle(e.x + x, e.y + y, rad);
+                    ImpactRenderer.smoke(e.x, e.y, x, y, rad);
                     Drawf.light(e.x + x, e.y + y, rad * 2.5f, b.color, 0.5f);
                 });
             });
@@ -546,7 +564,7 @@ public class Fx{
                     float fout = e.fout(Interp.pow5Out) * rand.random(0.5f, 1f);
                     float rad = fout * ((2f + intensity) * 2.35f);
 
-                    Fill.circle(e.x + x, e.y + y, rad);
+                    ImpactRenderer.smoke(e.x, e.y, x, y, rad);
                     Drawf.light(e.x + x, e.y + y, rad * 2.5f, b.color, 0.5f);
                 });
             });
@@ -565,7 +583,7 @@ public class Fx{
                     float fout = e.fout(Interp.pow5Out) * rand.random(0.5f, 1f);
                     float rad = fout * ((2f + intensity) * 2.35f);
 
-                    Fill.circle(e.x + x, e.y + y, rad);
+                    ImpactRenderer.smoke(e.x, e.y, x, y, rad);
                     Drawf.light(e.x + x, e.y + y, rad * 2.5f, b.color, 0.5f);
                 });
             });
@@ -607,7 +625,7 @@ public class Fx{
         color(e.color, 0.65f);
 
         randLenVectors(e.id, 80, 90f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, 6f * Mathf.clamp(e.fin() / 0.1f) * Mathf.clamp(e.fout() / 0.1f));
+            ImpactRenderer.smoke(e.x, e.y, x, y, 6f * Mathf.clamp(e.fin() / 0.1f) * Mathf.clamp(e.fout() / 0.1f));
         });
     }),
 
@@ -624,7 +642,7 @@ public class Fx{
                     float fout = e.fout(Interp.pow5Out) * rand.random(0.5f, 1f);
                     float rad = fout * ((2f + intensity) * 2.35f);
 
-                    Fill.circle(e.x + x, e.y + y, rad);
+                    ImpactRenderer.smoke(e.x, e.y, x, y, rad);
                     Drawf.light(e.x + x, e.y + y, rad * 2.5f, b.color, 0.5f);
                 });
             });
@@ -644,7 +662,7 @@ public class Fx{
                     float fout = e.fout(Interp.pow5Out) * rand.random(0.5f, 1f);
                     float rad = fout * ((2f + intensity) * 2.35f);
 
-                    Fill.circle(e.x + x, e.y + y, rad);
+                    ImpactRenderer.smoke(e.x, e.y, x, y, rad);
                     Drawf.light(e.x + x, e.y + y, rad * 2.5f, b.color, 0.5f);
                 });
             });
@@ -799,7 +817,7 @@ public class Fx{
     greenCloud = new Effect(80f, e -> {
         color(Pal.heal);
         randLenVectors(e.id, e.fin(), 7, 9f, (x, y, fin, fout) -> {
-            Fill.circle(e.x + x, e.y + y, 5f * fout);
+            ImpactRenderer.smoke(e.x, e.y, x, y, 5f * fout);
         });
     }),
 
@@ -1171,7 +1189,7 @@ public class Fx{
         color(Color.gray);
 
         randLenVectors(e.id, 5, 2f + 23f * e.finpow(), (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 3f + 0.5f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 3f + 0.5f);
         });
 
         color(Pal.lighterOrange);
@@ -1195,7 +1213,7 @@ public class Fx{
         color(Color.gray);
 
         randLenVectors(e.id, 7, 2f + 28f * e.finpow(), (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 4f + 0.5f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 4f + 0.5f);
         });
 
         color(Pal.plastaniumBack);
@@ -1219,7 +1237,7 @@ public class Fx{
         color(Color.gray);
 
         randLenVectors(e.id, 7, 2f + 30f * e.finpow(), (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 4f + 0.5f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 4f + 0.5f);
         });
 
         color(Pal.plastaniumBack);
@@ -1241,7 +1259,7 @@ public class Fx{
         color(Color.gray);
 
         randLenVectors(e.id, 5, 2f + 23f * e.finpow(), (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 4f + 0.5f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 4f + 0.5f);
         });
 
         color(Pal.missileYellowBack);
@@ -1289,7 +1307,7 @@ public class Fx{
         color(Color.gray);
 
         randLenVectors(e.id, 8, 2f + 30f * e.finpow(), (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 4f + 0.5f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 4f + 0.5f);
         });
 
         color(Pal.missileYellowBack);
@@ -1384,7 +1402,7 @@ public class Fx{
         color(Color.gray);
 
         randLenVectors(e.id, 6, 2f + 23f * e.finpow(), (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 4f + 0.5f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 4f + 0.5f);
         });
 
         color(Pal.bulletYellow);
@@ -1438,7 +1456,7 @@ public class Fx{
         color(Color.gray);
 
         randLenVectors(e.id, 1, 2f + e.fin() * 7f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, 0.2f + e.fslope() * 1.5f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, 0.2f + e.fslope() * 1.5f);
         });
     }),
 
@@ -1455,7 +1473,7 @@ public class Fx{
         color(Color.lightGray);
 
         randLenVectors(e.id, 2, 2f + e.fin() * 7f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, 0.2f + e.fslope() * 1.5f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, 0.2f + e.fslope() * 1.5f);
         });
     }),
 
@@ -1493,7 +1511,7 @@ public class Fx{
         alpha(e.fout() * 0.7f);
 
         randLenVectors(e.id, 2, 3f + e.finpow() * 10f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, 0.6f + e.fin() * 5f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, 0.6f + e.fin() * 5f);
         });
     }).layer(Layer.bullet - 1f),
 
@@ -1502,7 +1520,7 @@ public class Fx{
         alpha(Interp.pow2Out.apply(e.fslope()) * 0.5f);
 
         randLenVectors(e.id, 2, 8f + e.finpow() * 3f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, 3f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, 3f);
         });
     }),
 
@@ -1511,7 +1529,7 @@ public class Fx{
         alpha(e.fout());
 
         randLenVectors(e.id, 3, 2f + e.finpow() * 11f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, 0.6f + e.fin() * 5f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, 0.6f + e.fin() * 5f);
         });
     }),
 
@@ -1520,7 +1538,7 @@ public class Fx{
         alpha(e.fout());
 
         randLenVectors(e.id, 4, 2f + e.finpow() * 5f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, 1f + e.fin() * 4f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, 1f + e.fin() * 4f);
         });
     }),
 
@@ -1662,8 +1680,8 @@ public class Fx{
         color(Color.gray);
 
         randLenVectors(e.id, 6, 2f + 19f * e.finpow(), (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 3f + 0.5f);
-            Fill.circle(e.x + x / 2f, e.y + y / 2f, e.fout());
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 3f + 0.5f);
+            ImpactRenderer.smoke(e.x, e.y, x / 2f, y / 2f, e.fout());
         });
 
         color(Pal.lighterOrange, Pal.lightOrange, Color.gray, e.fin());
@@ -1676,33 +1694,37 @@ public class Fx{
 
     dynamicExplosion = new Effect(30, 500f, b -> {
         float intensity = b.rotation;
+        //the enhanced renderer has its own fire, smoke and sparks
+        boolean plain = !renderer.enhanced.active();
         float baseLifetime = 26f + intensity * 15f;
         b.lifetime = 43f + intensity * 35f;
 
         color(Color.gray);
         //TODO awful borders with linear filtering here
         alpha(0.9f);
-        for(int i = 0; i < 4; i++){
+        for(int i = 0; i < 4 && plain; i++){
             rand.setSeed(b.id*2 + i);
             float lenScl = rand.random(0.4f, 1f);
             int fi = i;
             b.scaled(b.lifetime * lenScl, e -> {
                 randLenVectors(e.id + fi - 1, e.fin(Interp.pow10Out), (int)(3f * intensity), 14f * intensity, (x, y, in, out) -> {
                     float fout = e.fout(Interp.pow5Out) * rand.random(0.5f, 1f);
-                    Fill.circle(e.x + x, e.y + y, fout * ((2f + intensity) * 1.8f));
+                    ImpactRenderer.smoke(e.x, e.y, x, y, fout * ((2f + intensity) * 1.8f));
                 });
             });
         }
 
         b.scaled(baseLifetime, e -> {
             e.scaled(5 + intensity * 2.5f, i -> {
-                stroke((3.1f + intensity/5f) * i.fout());
+                stroke((3.1f + intensity/5f) * i.fout() * (plain ? 1f : 0.5f));
                 Lines.circle(e.x, e.y, (3f + i.fin() * 14f) * intensity);
                 Drawf.light(e.x, e.y, i.fin() * 14f * 2f * intensity, Color.white, 0.9f * e.fout());
             });
 
             color(Pal.lighterOrange, Pal.lightOrange, Color.gray, e.fin());
             stroke((1.7f * e.fout()) * (1f + (intensity - 1f) / 2f));
+
+            if(!plain) return;
 
             Draw.z(Layer.effect + 0.001f);
             randLenVectors(e.id + 1, e.finpow() + 0.001f, (int)(9 * intensity), 40f * intensity, (x, y, in, out) -> {
@@ -1728,7 +1750,7 @@ public class Fx{
                     float fout = e.fout(Interp.pow5Out) * rand.random(0.5f, 1f);
                     float rad = fout * ((2f + intensity) * 2.35f);
 
-                    Fill.circle(e.x + x, e.y + y, rad);
+                    ImpactRenderer.smoke(e.x, e.y, x, y, rad);
                     Drawf.light(e.x + x, e.y + y, rad * 2.5f, Pal.reactorPurple, 0.5f);
                 });
             });
@@ -1769,7 +1791,7 @@ public class Fx{
                     float fout = e.fout(Interp.pow5Out) * rand.random(0.5f, 1f);
                     float rad = fout * ((2f + intensity) * 2.35f);
 
-                    Fill.circle(e.x + x, e.y + y, rad);
+                    ImpactRenderer.smoke(e.x, e.y, x, y, rad);
                     Drawf.light(e.x + x, e.y + y, rad * 2.6f, Pal.lighterOrange, 0.7f);
                 });
             });
@@ -1798,8 +1820,8 @@ public class Fx{
         color(Color.gray);
 
         randLenVectors(e.id, 6, 4f + 30f * e.finpow(), (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 3f);
-            Fill.circle(e.x + x / 2f, e.y + y / 2f, e.fout());
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 3f);
+            ImpactRenderer.smoke(e.x, e.y, x / 2f, y / 2f, e.fout());
         });
     }),
 
@@ -1808,7 +1830,7 @@ public class Fx{
         alpha(e.fout(Interp.pow3Out));
 
         randLenVectors(e.id, 4, e.finpow() * 7f, e.rotation, 30f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, Math.max(e.fout(), Math.min(1f, e.fin() * 8f)) * 2.8f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, Math.max(e.fout(), Math.min(1f, e.fin() * 8f)) * 2.8f);
         });
     }),
 
@@ -1816,8 +1838,8 @@ public class Fx{
         color(e.color);
 
         randLenVectors(e.id, 6, 4f + 30f * e.finpow(), (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 3f);
-            Fill.circle(e.x + x / 2f, e.y + y / 2f, e.fout());
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 3f);
+            ImpactRenderer.smoke(e.x, e.y, x / 2f, y / 2f, e.fout());
         });
     }),
 
@@ -1853,7 +1875,7 @@ public class Fx{
         color(Pal.lighterOrange, Color.lightGray, Color.gray, e.fin());
 
         randLenVectors(e.id, 5, e.finpow() * 6f, e.rotation, 20f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 1.5f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 1.5f);
         });
     }),
 
@@ -1970,7 +1992,7 @@ public class Fx{
         color(Pal.lighterOrange, Color.lightGray, Color.gray, e.fin());
 
         randLenVectors(e.id, 8, e.finpow() * 19f, e.rotation, 10f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 2f + 0.2f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 2f + 0.2f);
         });
     }),
 
@@ -1978,7 +2000,7 @@ public class Fx{
         color(Pal.lightOrange, Color.lightGray, Color.gray, e.fin());
 
         randLenVectors(e.id, 9, e.finpow() * 23f, e.rotation, 20f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 2.4f + 0.2f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 2.4f + 0.2f);
         });
     }),
 
@@ -1986,7 +2008,7 @@ public class Fx{
         color(Pal.lightOrange, Color.white, Color.gray, e.fin());
 
         randLenVectors(e.id, 9, e.finpow() * 29f, e.rotation, 18f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, e.fout() * 2.2f + 0.1f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 2.2f + 0.1f);
         });
     }),
 
@@ -2428,7 +2450,7 @@ public class Fx{
         randLenVectors(e.id, 4, e.fin() * 8f, (x, y) -> {
             float size = 1f + e.fout() * 5f;
             color(Color.lightGray, Color.gray, e.fin());
-            Fill.circle(e.x + x, e.y + y, size/2f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, size/2f);
         });
     }),
 
@@ -2464,7 +2486,7 @@ public class Fx{
     fuelburn = new Effect(23, e -> {
         randLenVectors(e.id, 5, e.fin() * 9f, (x, y) -> {
             color(Color.lightGray, Color.gray, e.fin());
-            Fill.circle(e.x + x, e.y + y, e.fout() * 2f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, e.fout() * 2f);
         });
     }),
 
@@ -2558,7 +2580,7 @@ public class Fx{
         randLenVectors(e.id, e.fin(), 30, 30f, (x, y, fin, fout) -> {
             color(Color.gray);
             alpha((0.5f - Math.abs(fin - 0.5f)) * 2f);
-            Fill.circle(e.x + x, e.y + y, 0.5f + fout * 4f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, 0.5f + fout * 4f);
         });
     }),
 
@@ -2572,7 +2594,7 @@ public class Fx{
     coalSmeltsmoke = new Effect(40f, e -> {
         randLenVectors(e.id, 0.2f + e.fin(), 4, 6.3f, (x, y, fin, out) -> {
             color(Color.darkGray, Pal.coalBlack, e.finpowdown());
-            Fill.circle(e.x + x, e.y + y, out * 2f + 0.35f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, out * 2f + 0.35f);
         });
     }),
 
@@ -2587,7 +2609,7 @@ public class Fx{
         randLenVectors(e.id, 12, 1f + e.fin() * 23f, (x, y) -> {
             float size = 2f + e.fout() * 6f;
             color(Color.lightGray, Color.darkGray, e.fin());
-            Fill.circle(e.x + x, e.y + y, size/2f);
+            ImpactRenderer.smoke(e.x, e.y, x, y, size/2f);
         });
     }),
 
@@ -2954,12 +2976,12 @@ public class Fx{
 
         e.lifetime = rand.random(70f, 130f);
 
-        Tmp.v1.trns(rand.random(360f), rand.random(data.region.width / 8f) * e.finpow());
+        Tmp.v1.trns(rand.random(360f), rand.random(data.region.width * data.region.scl() / 2f) * e.finpow());
         float ox = Tmp.v1.x, oy = Tmp.v1.y;
 
         alpha(e.foutpowdown());
 
-        stroke(data.region.height * scl);
+        stroke(data.region.height * data.region.scl());
         line(data.region, data.a.x + ox, data.a.y + oy, data.b.x + ox, data.b.y + oy, false);
     }).layer(Layer.groundUnit + 5f),
 

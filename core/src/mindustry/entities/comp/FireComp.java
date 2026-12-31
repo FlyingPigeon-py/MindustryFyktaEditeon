@@ -113,6 +113,7 @@ abstract class FireComp implements Timedc, Posc, Syncc, Drawc{
         Draw.reset();
 
         Drawf.light(x, y, 50f + Mathf.absin(5f, 5f), Pal.lightFlame, 0.6f  * Mathf.clamp(warmup / warmupDuration));
+        ImpactRenderer.burn(x, y, Mathf.clamp(warmup / warmupDuration));
     }
 
     @Replace

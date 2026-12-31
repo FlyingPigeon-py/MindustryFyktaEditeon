@@ -130,6 +130,7 @@ public class Damage{
         float shake = Math.min(explosiveness / 4f + baseShake, 9f);
         Effect.shake(shake, shake, x, y);
         explosionFx.at(x, y, radius / 8f);
+        ImpactRenderer.explosion(x, y, radius, explosiveness, flammability);
     }
 
     public static void createIncend(float x, float y, float range, int amount){

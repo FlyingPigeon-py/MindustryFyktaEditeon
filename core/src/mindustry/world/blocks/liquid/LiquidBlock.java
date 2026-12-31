@@ -59,12 +59,12 @@ public class LiquidBlock extends Block{
 
                 //cut out the parts that don't fit inside the padding
                 if(squishX > 0){
-                    toDraw.setWidth(toDraw.width - squishX * 4f);
+                    toDraw.setWidth(toDraw.width - squishX * 4f / toDraw.scale);
                     ox = -squishX/2f;
                 }
 
                 if(squishY > 0){
-                    toDraw.setY(toDraw.getY() + squishY * 4f);
+                    toDraw.setY(toDraw.getY() + squishY * 4f / toDraw.scale);
                     oy = -squishY/2f;
                 }
 

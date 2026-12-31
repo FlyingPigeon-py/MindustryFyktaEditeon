@@ -1474,6 +1474,16 @@ public class UnitType extends UnlockableContent implements Senseable{
 
         boolean isPayload = !unit.isAdded();
 
+        //visual only, everything is reverted at the end of this method
+        float baseY = unit.y, baseRotation = unit.rotation;
+        boolean sway = false;
+        if(!isPayload && !unit.dead && renderer.enhanced.active() && (naval || (flying && unit.isFlying()))){
+            float time = Time.time + unit.id * 37f, amount = Mathf.clamp(hitSize / 20f, 0.5f, 1.4f);
+            if(!naval) unit.y += Mathf.sin(time, 19f, 0.55f * amount);
+            unit.rotation += Mathf.sin(time, naval ? 27f : 31f, 1.3f / amount);
+            sway = true;
+        }
+
         if(buildSpeed > 0f && !isPayload){
             unit.drawBuilding();
         }
@@ -1586,6 +1596,11 @@ public class UnitType extends UnlockableContent implements Senseable{
 
         if(mech != null){
             unit.trns(-legOffset.x, -legOffset.y);
+        }
+
+        if(sway){
+            unit.y = baseY;
+            unit.rotation = baseRotation;
         }
 
         Draw.reset();
@@ -1799,7 +1814,7 @@ public class UnitType extends UnlockableContent implements Senseable{
 
     public void drawLight(Unit unit){
         if(lightRadius > 0 && state.rules.unitLight){
-            Drawf.light(unit.x, unit.y, lightRadius, lightColor, lightOpacity);
+            renderer.lights.add(unit.x, unit.y, lightRadius, lightColor, lightOpacity, 0.12f);
         }
     }
 
@@ -2027,6 +2042,8 @@ public class UnitType extends UnlockableContent implements Senseable{
             Tmp.v1.set(x, y).rotate(rot);
             float ex = Tmp.v1.x, ey = Tmp.v1.y;
             float rad = (radius + Mathf.absin(Time.time, 2f, radius / 4f)) * scale;
+
+            ImpactRenderer.engine(unit.x + ex, unit.y + ey, rad, color);
 
             //engine outlines (cursed?)
             /*float z = Draw.z();

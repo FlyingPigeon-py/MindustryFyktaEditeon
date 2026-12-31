@@ -57,9 +57,12 @@ public class PointDefenseTurret extends ReloadTurret{
 
     public class PointDefenseBuild extends ReloadTurretBuild{
         public @Nullable Bullet target;
+        /** Visual only. */
+        public float recoil;
 
         @Override
         public void updateTile(){
+            recoil = Mathf.approachDelta(recoil, 0f, 1f / reload);
 
             //retarget
             if(timer(timerTarget, retargetTime)){
@@ -97,6 +100,7 @@ public class PointDefenseTurret extends ReloadTurret{
                     hitEffect.at(target.x, target.y, color);
                     shootSound.at(x + Tmp.v1.x, y + Tmp.v1.y, Mathf.random(0.9f, 1.1f));
                     reloadCounter = 0;
+                    recoil = 1f;
                 }
             }
         }
@@ -109,8 +113,9 @@ public class PointDefenseTurret extends ReloadTurret{
         @Override
         public void draw(){
             Draw.rect(baseRegion, x, y);
-            Drawf.shadow(region, x - (size / 2f), y - (size / 2f), rotation - 90);
-            Draw.rect(region, x, y, rotation - 90);
+            float offset = -recoil * recoil * 1.6f, dx = x + Angles.trnsx(rotation, offset), dy = y + Angles.trnsy(rotation, offset);
+            Drawf.shadow(region, dx - (size / 2f), dy - (size / 2f), rotation - 90);
+            Draw.rect(region, dx, dy, rotation - 90);
         }
 
         @Override

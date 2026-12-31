@@ -132,7 +132,7 @@ public class Floor extends Block{
             tilingRegions = new TextureRegion[tilingVariants][][];
             for(int i = 0; i < tilingVariants; i++){
                 TextureRegion tile = Core.atlas.find(name + "-tile" + (i + 1));
-                tilingRegions[i] = tile.split(tsize, tsize);
+                tilingRegions[i] = HdTextures.split(tile, tsize, tsize);
                 tilingSize = tilingRegions[i].length;
             }
 
@@ -168,7 +168,7 @@ public class Floor extends Block{
         }
 
         if(Core.atlas.has(name + "-edge")){
-            edges = Core.atlas.find(name + "-edge").split(tsize, tsize);
+            edges = HdTextures.split(Core.atlas.find(name + "-edge"), tsize, tsize);
             if(edges.length != 3 || edges[0].length != 3){
                 //edges must be 3x3
                 var error = Core.atlas.find("error");

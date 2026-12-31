@@ -18,18 +18,28 @@ public class LightRenderer{
 
     private float[] vertices = new float[24];
     private FrameBuffer buffer = new FrameBuffer();
-    private Seq<Runnable> lights = new Seq<>();
+    private Seq<Runnable> lights = new Seq<>(Runnable.class);
     private Seq<CircleLight> circles = new Seq<>(CircleLight.class);
     private int circleIndex = 0;
     private TextureRegion circleRegion;
+    /** For each entry of {@link #lights}, its brightness in the enhanced light pass. */
+    private FloatSeq lightGlow = new FloatSeq();
+
+    /** How bright added lights are in the enhanced light pass, compared to how they appear in darkness. Lowered for lamps and units, as they would wash out a bright map. */
+    public float glowScale = 1f;
 
     public void add(Runnable run){
         if(!enabled()) return;
 
         lights.add(run);
+        lightGlow.add(glowScale);
     }
 
     public void add(float x, float y, float radius, Color color, float opacity){
+        add(x, y, radius, color, opacity, glowScale);
+    }
+
+    public void add(float x, float y, float radius, Color color, float opacity, float glow){
         if(!enabled() || radius <= 0f) return;
 
         //TODO: clipping.
@@ -40,7 +50,7 @@ public class LightRenderer{
 
         //pool circles to prevent runaway GC usage from lambda capturing
         var light = circles.items[circleIndex];
-        light.set(x, y, res, radius);
+        light.set(x, y, res, radius, glow);
 
         circleIndex ++;
     }
@@ -183,14 +193,19 @@ public class LightRenderer{
         });
     }
 
+    /** @return whether lights should be collected in this frame. */
     public boolean enabled(){
+        return darknessEnabled() || renderer.enhanced.lightsActive();
+    }
+
+    /** @return whether the map is dark enough for lights to be visible on their own. */
+    public boolean darknessEnabled(){
         return state.rules.lighting && state.rules.ambientLight.a > 0.0001f && renderer.drawLight;
     }
 
     public void draw(){
         if(!Vars.enableLight){
-            lights.clear();
-            circleIndex = 0;
+            clear();
             return;
         }
 
@@ -222,14 +237,40 @@ public class LightRenderer{
         Shaders.light.ambient.set(state.rules.ambientLight);
         buffer.blit(Shaders.light);
 
+        clear();
+    }
+
+    /** Draws all lights of this frame into the current buffer, without clearing them. */
+    void drawGlow(float scale){
+        if(!Vars.enableLight) return;
+        if(circleRegion == null) circleRegion = Core.atlas.find("circle-shadow");
+
+        for(int i = 0; i < lights.size; i++){
+            //these set their own color, so they can't be dimmed
+            if(lightGlow.items[i] > 0.5f) lights.items[i].run();
+        }
+        for(int i = 0; i < circleIndex; i++){
+            var cir = circles.items[i];
+            if(cir.glow <= 0f) continue;
+            Draw.color(cir.color);
+            Draw.alpha(Draw.getColorAlpha() * cir.glow * scale);
+            Draw.rect(circleRegion, cir.x, cir.y, cir.radius * 2, cir.radius * 2);
+        }
+        Draw.color();
+    }
+
+    /** Discards all lights that were added in this frame. */
+    public void clear(){
         lights.clear();
+        lightGlow.clear();
         circleIndex = 0;
     }
 
     static class CircleLight{
-        float x, y, color, radius;
+        float x, y, color, radius, glow;
 
-        public void set(float x, float y, float color, float radius){
+        public void set(float x, float y, float color, float radius, float glow){
+            this.glow = glow;
             this.x = x;
             this.y = y;
             this.color = color;

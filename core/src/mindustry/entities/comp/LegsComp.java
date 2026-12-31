@@ -62,7 +62,7 @@ abstract class LegsComp implements Posc, Rotc, Hitboxc, Unitc{
     public void destroy(){
         if(!isAdded() || Vars.headless) return;
 
-        float legExplodeRad = type.legRegion.height  / 4f / 1.45f;
+        float legExplodeRad = type.legRegion.height * type.legRegion.scl() / 1.45f;
 
         //create effects for legs being destroyed
         for(int i = 0; i < legs.length; i++){

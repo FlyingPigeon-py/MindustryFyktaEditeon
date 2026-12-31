@@ -33,6 +33,7 @@ public class Renderer implements ApplicationListener{
     public final MinimapRenderer minimap = new MinimapRenderer();
     public final OverlayRenderer overlays = new OverlayRenderer();
     public final LightRenderer lights = new LightRenderer();
+    public final EnhancedRenderer enhanced = new EnhancedRenderer();
     public final Pixelator pixelator = new Pixelator();
     public PlanetRenderer planets;
 
@@ -205,10 +206,17 @@ public class Renderer implements ApplicationListener{
             graphics.clear(Color.black);
         }else{
             minimap.update();
+            enhanced.impacts.update();
 
             if(shakeTime > 0){
                 float intensity = shakeIntensity * (settings.getInt("screenshake", 4) / 4f) * 0.75f;
-                camShakeOffset.setToRandomDirection().scl(Mathf.random(intensity));
+                if(enhanced.active()){
+                    //continuous motion instead of a new position every frame, which depends on the framerate and looks like jitter
+                    float t = Time.globalTime / 2.1f;
+                    camShakeOffset.set(Mathf.sin(t * 1.9f) + Mathf.sin(t * 3.1f + 1.3f) * 0.6f, Mathf.cos(t * 2.3f + 0.7f) + Mathf.sin(t * 3.7f) * 0.6f).scl(intensity * 0.45f);
+                }else{
+                    camShakeOffset.setToRandomDirection().scl(Mathf.random(intensity));
+                }
                 camera.position.add(camShakeOffset);
                 shakeIntensity -= shakeReduction * Time.delta;
                 shakeTime -= Time.delta;
@@ -314,8 +322,11 @@ public class Renderer implements ApplicationListener{
         graphics.clear(clearColor);
         Draw.reset();
 
+        enhanced.update();
+        enhanced.begin(clearColor);
+
         if(animateWater || animateShields){
-            effectBuffer.resize(graphics.getWidth(), graphics.getHeight());
+            effectBuffer.resize(enhanced.width(), enhanced.height());
         }
 
         Draw.proj(camera);
@@ -388,7 +399,9 @@ public class Renderer implements ApplicationListener{
             Draw.draw(Layer.darkness, blocks::drawDarkness);
         }
 
-        if(bloom != null){
+        if(enhanced.active()){
+            enhanced.queue();
+        }else if(bloom != null){
             bloom.resize(graphics.getWidth(), graphics.getHeight());
             bloom.setBloomIntensity(settings.getInt("bloomintensity", 6) / 4f + 1f);
             bloom.blurPasses = settings.getInt("bloomblur", 1);
@@ -404,7 +417,7 @@ public class Renderer implements ApplicationListener{
             //TODO would be nice if there were a way to detect if any shields or build beams actually *exist* before beginning/ending buffers, otherwise you're just blitting and swapping shaders for nothing
             Draw.drawRange(Layer.shields, 1f, () -> effectBuffer.begin(Color.clear), () -> {
                 effectBuffer.end();
-                effectBuffer.blit(Shaders.shield);
+                effectBuffer.blit(enhanced.shieldShader());
             });
 
             Draw.drawRange(Layer.buildBeam, 1f, () -> effectBuffer.begin(Color.clear), () -> {
@@ -439,6 +452,9 @@ public class Renderer implements ApplicationListener{
         Draw.reset();
         Draw.flush();
         Draw.sort(false);
+
+        enhanced.end();
+        lights.clear();
 
         Events.fire(Trigger.postDraw);
     }

@@ -107,7 +107,7 @@ public class CacheLayer{
             if(!renderer.animateWater) return;
 
             renderer.effectBuffer.end();
-            renderer.effectBuffer.blit(shader);
+            renderer.effectBuffer.blit(renderer.enhanced.surfaceShader(shader));
             renderer.blocks.floor.beginDraw();
         }
     }

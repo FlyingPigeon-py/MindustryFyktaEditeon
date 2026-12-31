@@ -521,6 +521,7 @@ public class Weapon implements Cloneable{
             ejectEffect.at(mountX, mountY, angle * Mathf.sign(this.x));
             bullet.shootEffect.at(bulletX, bulletY, angle, bullet.hitColor, unit);
             bullet.smokeEffect.at(bulletX, bulletY, angle, bullet.hitColor, unit);
+            ImpactRenderer.shoot(bullet, bulletX, bulletY, angle);
         }
 
         unit.vel.add(Tmp.v1.trns(shootAngle + 180f, bullet.recoil));

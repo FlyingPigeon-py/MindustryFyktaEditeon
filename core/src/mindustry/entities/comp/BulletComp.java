@@ -329,6 +329,9 @@ abstract class BulletComp implements Timedc, Damagec, Hitboxc, Teamc, Posc, Draw
         }
         type.drawLight(self());
 
+        Draw.z(type.layer - 0.001f);
+        ImpactRenderer.tracer(self());
+
         Draw.reset();
     }
 

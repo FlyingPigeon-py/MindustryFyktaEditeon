@@ -564,6 +564,7 @@ public class BulletType extends Content implements Cloneable{
 
     public void hit(Bullet b, float x, float y, boolean createFrags){
         hitEffect.at(x, y, b.rotation(), hitColor);
+        ImpactRenderer.hit(b, x, y);
         hitSound.at(x, y, hitSoundPitch + Mathf.range(hitSoundPitchRange), hitSoundVolume);
 
         Effect.shake(hitShake, hitShake, b);

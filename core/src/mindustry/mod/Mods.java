@@ -182,6 +182,8 @@ public class Mods implements Loadable{
 
         if(tasks.isEmpty()) return;
 
+        waitForMain(HdTextures::disable);
+
         for(var result : tasks){
             try{
                 var packRun = result.get();

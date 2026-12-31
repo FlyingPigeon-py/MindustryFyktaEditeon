@@ -76,6 +76,18 @@ tasks.register('pack'){
             delete "../core/assets-raw/sprites_out/ui/icons"
         }
 
+        //redraw everything at a higher resolution; this needs the hard edges that are gone after antialiasing
+        delete{
+            delete "../core/assets-raw/sprites_hd/"
+            delete "../core/assets/sprites/hd/"
+        }
+
+        project.services.get(ExecOperations).javaexec{
+            mainClass = "mindustry.tools.HdSprites"
+            classpath = sourceSets.main.runtimeClasspath
+            args = [new File(rootDir, "core/assets-raw/sprites_out/").absolutePath, new File(rootDir, "core/assets-raw/sprites_hd/").absolutePath, new File(rootDir, "core/build/hd_scales.txt").absolutePath]
+        }
+
         if(enableAA){
             ExecutorService executor = Executors.newFixedThreadPool(OS.cores)
             long ms = System.currentTimeMillis()
@@ -98,6 +110,16 @@ tasks.register('pack'){
 
         //pack normal sprites
         TexturePacker.process(new File(rootDir, "core/assets-raw/sprites_out/").absolutePath, new File(rootDir, "core/assets/sprites/").absolutePath, "sprites.aatls")
+
+        println("\n\nPacking high resolution sprites...\n\n")
+
+        fileTree(dir: '../core/assets-raw/sprites_hd/', include: "**/*.json").visit{ file ->
+            //more padding, as smaller mipmap levels blend neighboring sprites together
+            if(!file.isDirectory()) file.file.text = file.file.text.replace("4096", "8192").replace("2048", "8192").replaceFirst("\\{", "{ paddingX: 8, paddingY: 8,")
+        }
+
+        TexturePacker.process(new File(rootDir, "core/assets-raw/sprites_hd/").absolutePath, new File(rootDir, "core/assets/sprites/hd/").absolutePath, "sprites.aatls")
+        new File(rootDir, "core/assets/sprites/hd/scales.txt").text = new File(rootDir, "core/build/hd_scales.txt").text
 
         println("\n\nPacking fallback 2048 sprites...\n\n")
 

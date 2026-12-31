@@ -21,6 +21,7 @@ import mindustry.core.*;
 import mindustry.ctype.*;
 import mindustry.game.EventType.*;
 import mindustry.gen.*;
+import mindustry.graphics.*;
 import mindustry.input.*;
 import mindustry.mod.data.*;
 import mindustry.type.*;
@@ -443,6 +444,10 @@ public class SettingsMenuDialog extends BaseDialog{
         graphics.sliderPref("bloomintensity", 6, 0, 16, i -> (int)(i / 4f * 100f) + "%");
         graphics.sliderPref("bloomblur", 2, 1, 16, i -> i + "x");
 
+        graphics.sliderPref("enhancedscale", 100, 50, 100, 5, i -> i + "%");
+        graphics.sliderPref("enhancedparticles", 100, 0, 200, 10, i -> i + "%");
+        graphics.sliderPref("enhancedrelief", 100, 0, 200, 10, i -> i + "%");
+
         graphics.sliderPref("fpscap", 240, 10, 245, 5, s -> {
             if(ios){
                 Core.graphics.setPreferredFPS(s > 240 ? 0 : s);
@@ -503,6 +508,12 @@ public class SettingsMenuDialog extends BaseDialog{
             }
         }
 
+        graphics.checkPref("hdtextures", !mobile, b -> ui.showInfoFade("@setting.hdtextures.restart"));
+        graphics.checkPref("enhancedgraphics", !mobile);
+        graphics.checkPref("enhancedlighting", true);
+        graphics.checkPref("enhanceddistortion", true);
+        graphics.checkPref("enhancedgrading", true);
+        graphics.checkPref("enhancedclouds", true);
         graphics.checkPref("effects", true);
         graphics.checkPref("atmosphere", true);
         graphics.checkPref("drawlight", true);
@@ -540,15 +551,13 @@ public class SettingsMenuDialog extends BaseDialog{
         //iOS (and possibly Android) devices do not support linear filtering well, so disable it
         graphics.checkPref("linear", !mobile, b -> {
             for(Texture tex : Core.atlas.getTextures()){
-                TextureFilter filter = b ? TextureFilter.linear : TextureFilter.nearest;
-                tex.setFilter(filter, filter);
+                HdTextures.filter(tex, b);
             }
         });
 
         if(Core.settings.getBool("linear")){
             for(Texture tex : Core.atlas.getTextures()){
-                TextureFilter filter = TextureFilter.linear;
-                tex.setFilter(filter, filter);
+                HdTextures.filter(tex, true);
             }
         }
 
