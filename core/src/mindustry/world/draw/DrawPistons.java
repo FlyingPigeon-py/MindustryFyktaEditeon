@@ -12,7 +12,14 @@ public class DrawPistons extends DrawBlock{
     public float sinMag = 4f, sinScl = 6f, sinOffset = 50f, sideOffset = 0f, lenOffset = -1f, horiOffset = 0f, angleOffset = 0f, x, y;
     public int sides = 4;
     public String suffix = "-piston";
+    /** If larger than 0, the pistons hit once in this time, instead of moving evenly. */
+    public float punchTime = 0f;
     public TextureRegion region1, region2, regiont, iconRegion;
+
+    /** @return how far the pistons are pushed in. Slow way back, fast hit. */
+    public static float punch(float p){
+        return p > 0.88f ? Interp.pow3In.apply((p - 0.88f) / 0.12f) : 1f - Interp.pow2.apply(Mathf.curve(p, 0.08f, 0.7f));
+    }
 
     @Override
     public void drawPlan(Block block, BuildPlan plan, Eachable<BuildPlan> list){
@@ -24,7 +31,7 @@ public class DrawPistons extends DrawBlock{
     @Override
     public void draw(Building build){
         for(int i = 0; i < sides; i++){
-            float len = Mathf.absin(build.totalProgress() + sinOffset + sideOffset * sinScl * i, sinScl, sinMag) + lenOffset;
+            float len = punchTime > 0f ? lenOffset + sinMag * (1f - punch((build.totalProgress() / punchTime) % 1f)) : Mathf.absin(build.totalProgress() + sinOffset + sideOffset * sinScl * i, sinScl, sinMag) + lenOffset;
             float angle = angleOffset + i * 360f / sides;
             TextureRegion reg =
                 regiont.found() && (Mathf.equal(angle, 315) || Mathf.equal(angle, 135)) ? regiont :

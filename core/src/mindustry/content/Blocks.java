@@ -1047,7 +1047,7 @@ public class Blocks{
             drawer = new DrawMulti(new DrawDefault(), new DrawPress());
             requirements(Category.crafting, with(Items.copper, 75, Items.lead, 30));
 
-            craftEffect = Fx.pulverizeMedium;
+            craftEffect = Fx.none;
             outputItem = new ItemStack(Items.graphite, 1);
             craftTime = 90f;
             size = 2;
@@ -1060,7 +1060,7 @@ public class Blocks{
             drawer = new DrawMulti(new DrawDefault(), new DrawPress("-press", 1));
             requirements(Category.crafting, with(Items.titanium, 100, Items.silicon, 25, Items.lead, 100, Items.graphite, 50));
 
-            craftEffect = Fx.pulverizeMedium;
+            craftEffect = Fx.none;
             outputItem = new ItemStack(Items.graphite, 2);
             craftTime = 30f;
             itemCapacity = 20;
@@ -1076,13 +1076,13 @@ public class Blocks{
 
         siliconSmelter = new GenericCrafter("silicon-smelter"){{
             requirements(Category.crafting, with(Items.copper, 30, Items.lead, 25));
-            craftEffect = Fx.smeltsmoke;
+            craftEffect = Fx.none;
             outputItem = new ItemStack(Items.silicon, 1);
             craftTime = 40f;
             size = 2;
             hasPower = true;
             hasLiquids = false;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFlame(Color.valueOf("ffef99")));
+            drawer = new DrawMulti(new DrawDefault(), new DrawMelt());
             ambientSound = Sounds.loopSmelter;
             ambientSoundVolume = 0.07f;
 
@@ -1092,7 +1092,7 @@ public class Blocks{
 
         siliconCrucible = new AttributeCrafter("silicon-crucible"){{
             requirements(Category.crafting, with(Items.titanium, 120, Items.metaglass, 80, Items.plastanium, 35, Items.silicon, 60));
-            craftEffect = Fx.smeltsmoke;
+            craftEffect = Fx.none;
             outputItem = new ItemStack(Items.silicon, 8);
             craftTime = 90f;
             size = 3;
@@ -1101,7 +1101,7 @@ public class Blocks{
             itemCapacity = 30;
             boostScale = 0.15f;
             outputScale = 0.15f;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFlame(Color.valueOf("ffef99")));
+            drawer = new DrawMulti(new DrawDefault(), new DrawPots());
             ambientSound = Sounds.loopSmelter;
             ambientSoundVolume = 0.07f;
 
@@ -1111,12 +1111,12 @@ public class Blocks{
 
         kiln = new GenericCrafter("kiln"){{
             requirements(Category.crafting, with(Items.copper, 60, Items.graphite, 30, Items.lead, 30));
-            craftEffect = Fx.smeltsmoke;
+            craftEffect = Fx.none;
             outputItem = new ItemStack(Items.metaglass, 1);
             craftTime = 30f;
             size = 2;
             hasPower = hasItems = true;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFlame(Color.valueOf("ffc099")));
+            drawer = new DrawMulti(new DrawDefault(), new DrawMelt(Color.valueOf("ffd9b8")));
             ambientSound = Sounds.loopSmelter;
             ambientSoundVolume = 0.07f;
 
@@ -1133,9 +1133,8 @@ public class Blocks{
             size = 2;
             health = 320;
             hasPower = hasLiquids = true;
-            craftEffect = Fx.formsmoke;
-            updateEffect = Fx.plasticburn;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFade());
+            craftEffect = Fx.none;
+            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawRams(), new DrawDefault());
 
             consumeLiquid(Liquids.oil, 0.25f);
             consumePower(3f);
@@ -1144,12 +1143,12 @@ public class Blocks{
 
         phaseWeaver = new GenericCrafter("phase-weaver"){{
             requirements(Category.crafting, with(Items.silicon, 130, Items.lead, 120, Items.thorium, 75));
-            craftEffect = Fx.smeltsmoke;
+            craftEffect = Fx.none;
             outputItem = new ItemStack(Items.phaseFabric, 1);
             craftTime = 120f;
             size = 2;
             hasPower = true;
-            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawWeave(), new DrawDefault());
+            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawLoom(), new DrawDefault());
             envEnabled |= Env.space;
 
             ambientSound = Sounds.loopTech;
@@ -1162,13 +1161,13 @@ public class Blocks{
 
         surgeSmelter = new GenericCrafter("surge-smelter"){{
             requirements(Category.crafting, with(Items.silicon, 80, Items.lead, 80, Items.thorium, 70));
-            craftEffect = Fx.smeltsmoke;
+            craftEffect = Fx.none;
             outputItem = new ItemStack(Items.surgeAlloy, 1);
             craftTime = 75f;
             size = 3;
             hasPower = true;
             itemCapacity = 20;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
+            drawer = new DrawMulti(new DrawDefault(), new DrawSurge());
 
             consumePower(4f);
             consumeItems(with(Items.copper, 3, Items.lead, 4, Items.titanium, 2, Items.silicon, 3));
@@ -1185,7 +1184,7 @@ public class Blocks{
             solid = true;
             outputsLiquid = true;
             envEnabled = Env.any;
-            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawLiquidTile(Liquids.water), new DrawLiquidTile(Liquids.cryofluid){{drawLiquidLight = true;}}, new DrawDefault());
+            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawLiquidTile(Liquids.water), new DrawLiquidTile(Liquids.cryofluid){{drawLiquidLight = true;}}, new DrawDissolve(Color.valueOf("b8f0ff"), 3f, 1.9f, 0f), new DrawDefault());
             liquidCapacity = 36f;
             craftTime = 120;
             lightLiquid = Liquids.cryofluid;
@@ -1196,7 +1195,7 @@ public class Blocks{
         }};
 
         pyratiteMixer = new GenericCrafter("pyratite-mixer"){{
-            drawer = new DrawMulti(new DrawDefault(), new DrawRegion("-rotator", 2.2f, true));
+            drawer = new DrawMulti(new DrawDefault(), new DrawMixer(2, 3.7f, Color.valueOf("ffc27a")));
             requirements(Category.crafting, with(Items.copper, 50, Items.lead, 25));
             hasItems = true;
             hasPower = true;
@@ -1212,7 +1211,7 @@ public class Blocks{
         }};
 
         blastMixer = new GenericCrafter("blast-mixer"){{
-            drawer = new DrawMulti(new DrawDefault(), new DrawRegion("-rotator", -2.2f, true));
+            drawer = new DrawMulti(new DrawDefault(), new DrawMixer(-2, 4.6f, Color.valueOf("ff9c7a")));
             requirements(Category.crafting, with(Items.lead, 30, Items.titanium, 20));
             hasItems = true;
             hasPower = true;
@@ -1233,7 +1232,7 @@ public class Blocks{
 
             craftTime = 10f;
             hasLiquids = hasPower = true;
-            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawLiquidTile(), new DrawDefault());
+            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawLiquidTile(), new DrawDissolve(Color.valueOf("ffd9a0"), 1.6f, 1.1f, 40f), new DrawDefault());
 
             consumePower(1f);
             consumeItem(Items.scrap, 1);
@@ -1254,7 +1253,8 @@ public class Blocks{
             consumePower(1.1f);
             consumeLiquid(Liquids.slag, 4f / 60f);
 
-            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawLiquidTile(), new DrawRegion("-spinner", 3, true), new DrawDefault());
+            DrawEject eject = new DrawEject();
+            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawLiquidTile(), eject, new DrawDefault(), eject.top());
         }};
 
         disassembler = new Separator("disassembler"){{
@@ -1274,7 +1274,18 @@ public class Blocks{
             consumeItem(Items.scrap);
             consumeLiquid(Liquids.slag, 0.12f);
 
-            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawLiquidTile(), new DrawRegion("-spinner", 3, true), new DrawDefault());
+            DrawEject eject = new DrawEject(){{
+                every = 2;
+                turns = 0.25f;
+                ringRadius = 5.6f;
+                ringWidth = 1.2f;
+                hubRadius = 1.9f;
+                portStart = 6.8f;
+                portEnd = 11.4f;
+                portWidth = 5f;
+                itemSize = 6.5f;
+            }};
+            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawLiquidTile(), eject, new DrawDefault(), eject.top());
         }};
 
         sporePress = new GenericCrafter("spore-press"){{
@@ -1290,10 +1301,13 @@ public class Blocks{
             drawer = new DrawMulti(
             new DrawRegion("-bottom"),
             new DrawPistons(){{
-                sinMag = 1f;
+                sinMag = 1.5f;
+                lenOffset = -1.5f;
+                punchTime = 40f;
             }},
             new DrawDefault(),
             new DrawLiquidRegion(),
+            new DrawSqueeze(40f, Liquids.oil.color),
             new DrawRegion("-top")
             );
 
@@ -1304,13 +1318,16 @@ public class Blocks{
         pulverizer = new GenericCrafter("pulverizer"){{
             requirements(Category.crafting, with(Items.copper, 30, Items.lead, 25));
             outputItem = new ItemStack(Items.sand, 1);
-            craftEffect = Fx.pulverize;
+            craftEffect = Fx.none;
             craftTime = 40f;
-            updateEffect = Fx.pulverizeSmall;
+            updateEffect = Fx.none;
             hasItems = hasPower = true;
-            drawer = new DrawMulti(new DrawDefault(), new DrawRegion("-rotator"){{
-                spinSprite = true;
-                rotateSpeed = 2f;
+            drawer = new DrawMulti(new DrawDefault(), new DrawMixer(1, 2.3f, Color.valueOf("f7cba4")){{
+                swirlWidth = 0.6f;
+                inputRange = 4f;
+                inputSize = 0.9f;
+                outputSize = 3.8f;
+                ringTo = 4.5f;
             }}, new DrawRegion("-top"));
             ambientSound = Sounds.loopGrind;
             ambientSoundVolume = 0.025f;
@@ -1320,9 +1337,9 @@ public class Blocks{
         }};
 
         coalCentrifuge = new GenericCrafter("coal-centrifuge"){{
-            drawer = new DrawMulti(new DrawDefault(), new DrawRegion("-rotator", 9f, true));
+            drawer = new DrawMulti(new DrawDefault(), new DrawMixer(2, 4.2f, Color.valueOf("ecf3a9")));
             requirements(Category.crafting, with(Items.titanium, 20, Items.graphite, 40, Items.lead, 30));
-            craftEffect = Fx.coalSmeltsmoke;
+            craftEffect = Fx.none;
             outputItem = new ItemStack(Items.coal, 1);
             craftTime = 30f;
             size = 2;
@@ -1353,7 +1370,7 @@ public class Blocks{
             envEnabled |= Env.space | Env.underwater;
             envDisabled = Env.none;
             itemCapacity = 30;
-            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawArcSmelt(), new DrawDefault());
+            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawArcSmelt(), new DrawDefault(), new DrawFinish(Color.valueOf("ffef99")));
             fogRadius = 3;
             researchCost = with(Items.beryllium, 150, Items.graphite, 50);
             ambientSound = Sounds.loopSmelter;
@@ -1449,7 +1466,7 @@ public class Blocks{
 
             rotateDraw = false;
 
-            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawLiquidRegion(), new DrawDefault(), new DrawHeatOutput());
+            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawLiquidRegion(), new DrawDefault(), new DrawHeatOutput(), new DrawFinish(Color.valueOf("e4ffd6")));
             ambientSound = Sounds.loopExtract;
             ambientSoundVolume = 0.08f;
 
@@ -1552,7 +1569,7 @@ public class Blocks{
             size = 3;
             itemCapacity = 20;
             hasPower = hasItems = true;
-            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawCrucibleFlame(), new DrawDefault(), new DrawHeatInput());
+            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawCrucibleFlame(), new DrawDefault(), new DrawHeatInput(), new DrawFinish(Color.valueOf("d0c1ff")));
             ambientSound = Sounds.loopSmelter;
             ambientSoundVolume = 0.09f;
 
@@ -1623,7 +1640,7 @@ public class Blocks{
             }},
             new DrawHeatRegion("-vents"){{
                 color.a = 1f;
-            }});
+            }}, new DrawFinish(Color.valueOf("f3e979")));
 
             consumeItem(Items.silicon, 3);
             consumeLiquid(Liquids.slag, 160f / 60f);
@@ -1689,7 +1706,7 @@ public class Blocks{
                 glowColor = new Color(1f, 0.4f, 0.4f, 0.8f);
             }}, new DrawDefault(), new DrawHeatInput(), new DrawHeatRegion("-vents"){{
                 color = new Color(1f, 0.4f, 0.3f, 1f);
-            }});
+            }}, new DrawFinish(Color.valueOf("ffd59e")));
 
             consumeItems(with(Items.thorium, 2, Items.sand, 6));
             consumeLiquid(Liquids.ozone, 8f / 60f);
@@ -2984,6 +3001,7 @@ public class Blocks{
             new DrawLiquidTile(Liquids.water),
             new DrawDefault(),
             new DrawCultivator(),
+            new DrawGrow(),
             new DrawRegion("-top")
             );
             maxBoost = 2f;

@@ -188,6 +188,8 @@ public class GenericCrafter extends Block{
         public float progress;
         public float totalProgress;
         public float warmup;
+        /** Ticks since something was finished. Only used for visuals. */
+        public transient float sinceCraft = 1000f;
         public @Nullable float[] outputAccumulator = outputItems != null && outputItems.length > 0 ? new float[outputItems.length] : null;
 
         @Override
@@ -257,6 +259,7 @@ public class GenericCrafter extends Block{
 
             //TODO may look bad, revert to edelta() if so
             totalProgress += warmup * Time.delta;
+            sinceCraft += delta();
 
             if(progress >= 1f){
                 craft();
@@ -330,6 +333,7 @@ public class GenericCrafter extends Block{
                 craftEffect.at(x, y);
             }
             progress %= 1f;
+            sinceCraft = 0f;
         }
 
         public void dumpOutputs(){

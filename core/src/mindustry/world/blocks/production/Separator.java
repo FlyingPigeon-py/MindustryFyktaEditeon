@@ -77,6 +77,8 @@ public class Separator extends Block{
         public float totalProgress;
         public float warmup;
         public int seed;
+        /** Ticks since the last item. Only used for visuals. */
+        public transient float sinceCraft = 1000f;
 
         @Override
         public void created(){
@@ -126,9 +128,27 @@ public class Separator extends Block{
             return totalProgress;
         }
 
+        /** @return the item that was made some cycles ago, 0 is the last one. Only used for visuals. */
+        public @Nullable Item result(int ago){
+            int sum = 0;
+            for(ItemStack stack : results) sum += stack.amount;
+            int i = Mathf.randomSeed(seed - 1 - ago, 0, sum - 1), count = 0;
+            for(ItemStack stack : results){
+                count += stack.amount;
+                if(i < count) return stack.item;
+            }
+            return null;
+        }
+
+        /** @return side of the block through which that item is thrown out. Only used for visuals. */
+        public int port(int ago){
+            return Mathf.randomSeed((seed - ago) * 31L + 7, 0, 3);
+        }
+
         @Override
         public void updateTile(){
             totalProgress += warmup * delta();
+            sinceCraft += delta();
 
             if(efficiency > 0){
                 progress += getProgressIncrease(craftTime);
@@ -139,6 +159,7 @@ public class Separator extends Block{
 
             if(progress >= 1f){
                 progress %= 1f;
+                sinceCraft = 0f;
                 int sum = 0;
                 for(ItemStack stack : results) sum += stack.amount;
 
